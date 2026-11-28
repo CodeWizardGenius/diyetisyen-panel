@@ -1,6 +1,6 @@
 export * from "./config";
 export * from "./types";
-export { ApiError, isApiError, errorMessage, getAccessToken, hasRefreshToken, clearTokens, onSessionCleared } from "./client";
+export { ApiError, isApiError, errorMessage, getAccessToken, hasRefreshToken, clearTokens, onSessionCleared, onServerWaking } from "./client";
 export { authApi, getStoredUser } from "./auth";
 export {
   patientsApi,

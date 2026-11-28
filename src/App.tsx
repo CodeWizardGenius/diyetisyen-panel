@@ -97,6 +97,7 @@ import {
   notifyServerData,
   subscribeServerData,
   onSessionCleared,
+  onServerWaking,
   IDLE_EXPIRES_STORAGE_KEY
 } from "./api";
 import type {
@@ -2219,11 +2220,21 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
       .catch(() => undefined);
   }, []);
 
+  // http modunda kayıtlı danışan (dp_plan_patient) sunucudaki listede yoksa (silinmiş ya da
+  // başka hesaba ait) detay isteği atılmaz: 404 yerine listedeki ilk danışana geçilir.
+  const lastHydratedPatient = React.useRef<number | null>(null);
   React.useEffect(() => {
-    if (IS_HTTP) {
-      void hydratePatient(patientId);
+    if (!IS_HTTP || !cache.patientsFetched) return;
+    const known = cache.patients.some((item) => item.id === patientId);
+    if (!known) {
+      if (cache.patients.length > 0) setPatientId(cache.patients[0].id);
+      lastHydratedPatient.current = null;
+      return;
     }
-  }, [patientId]);
+    if (lastHydratedPatient.current === patientId) return;
+    lastHydratedPatient.current = patientId;
+    void hydratePatient(patientId);
+  }, [patientId, dataTick]);
 
   React.useEffect(() => {
     void dataTick;
@@ -2932,6 +2943,9 @@ const LoginScreen: React.FC<{
   const [password, setPassword] = React.useState(import.meta.env.DEV ? "TestD-2026" : "");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  // Backend konteyneri uykudan uyanırken (soğuk açılış) istek bekletilir; kullanıcıya söyle.
+  const [serverWaking, setServerWaking] = React.useState(false);
+  React.useEffect(() => onServerWaking(setServerWaking), []);
   const emailRef = React.useRef<HTMLInputElement>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
   const canSubmit = email.trim() !== "" && password.trim() !== "" && !pending;
@@ -3007,8 +3021,13 @@ const LoginScreen: React.FC<{
             </p>
           ) : null}
           <button className="btn btn-primary" type="submit" disabled={!canSubmit}>
-            {pending ? "Giriş yapılıyor…" : "Giriş"}
+            {pending ? (serverWaking ? "Sunucu başlatılıyor…" : "Giriş yapılıyor…") : "Giriş"}
           </button>
+          {pending && serverWaking ? (
+            <p className="muted login-hint" role="status">
+              Sunucu bir süredir kullanılmadığı için uykudaydı; açılması bir dakika kadar sürebilir.
+            </p>
+          ) : null}
           <p className="muted login-hint">
             {import.meta.env.DEV
               ? "Yerel test hesabı hazır: dyt@test.nutricare / TestD-2026."

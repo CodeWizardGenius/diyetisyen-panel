@@ -55,6 +55,7 @@ export async function bootstrapCore(): Promise<{ patientsOk: boolean; settings: 
   ] = tasks;
 
   if (patients.status === "fulfilled") cache.patients = patients.value;
+  cache.patientsFetched = patients.status === "fulfilled";
   if (me.status === "fulfilled") cache.me = me.value;
 
   const profile = me.status === "fulfilled" ? me.value : null;

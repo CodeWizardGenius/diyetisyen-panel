@@ -52,6 +52,8 @@ export type ServerCache = {
   healthByPatient: Record<number, HealthData>;
   weeklyReports: Record<string, WeeklyReportData>;
   loadedPatients: Set<number>;
+  /** Danışan listesi sunucudan başarıyla alındı mı. */
+  patientsFetched: boolean;
 };
 
 const emptyCache = (): ServerCache => ({
@@ -79,7 +81,8 @@ const emptyCache = (): ServerCache => ({
   planTemplates: [],
   healthByPatient: {},
   weeklyReports: {},
-  loadedPatients: new Set<number>()
+  loadedPatients: new Set<number>(),
+  patientsFetched: false
 });
 
 export const cache: ServerCache = emptyCache();

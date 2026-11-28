@@ -29,6 +29,64 @@ export const isApiError = (value: unknown): value is ApiError => value instanceo
 
 const NETWORK_MESSAGE = "Sunucuya ulaşılamıyor. Bağlantınızı ve API adresini kontrol edip tekrar deneyin.";
 const SESSION_EXPIRED_MESSAGE = "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.";
+const STARTING_MESSAGE = "Sunucu başlatılıyor. Birkaç saniye sonra tekrar deneyin.";
+
+/* -------------------------------------------------------------------------- */
+/* Soğuk açılış — backend konteyneri uykudan uyanırken 503 BACKEND_STARTING     */
+/* -------------------------------------------------------------------------- */
+
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+/** Uyanma için toplam bekleme üst sınırı (konteyner açılışı ~60 sn sürer). */
+const WAKE_MAX_MS = 120_000;
+const WAKE_RETRY_MS = 5_000;
+
+let wakingCount = 0;
+const wakingListeners = new Set<(waking: boolean) => void>();
+
+const setWaking = (delta: 1 | -1): void => {
+  const before = wakingCount > 0;
+  wakingCount = Math.max(0, wakingCount + delta);
+  const after = wakingCount > 0;
+  if (before !== after) wakingListeners.forEach((listener) => listener(after));
+};
+
+/** Sunucu uyanırken (bir istek BACKEND_STARTING nedeniyle bekletilirken) true bildirir. */
+export const onServerWaking = (listener: (waking: boolean) => void): (() => void) => {
+  wakingListeners.add(listener);
+  return () => wakingListeners.delete(listener);
+};
+
+const isBackendStarting = async (response: Response): Promise<boolean> => {
+  if (response.status !== 503) return false;
+  const payload = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+  return payload?.error?.code === "BACKEND_STARTING";
+};
+
+/**
+ * fetch + soğuk açılış beklemesi. 503 BACKEND_STARTING isteğin backend'e hiç ulaşmadığını
+ * gösterir; aynı istek (aynı Idempotency-Key ile) güvenle tekrar gönderilir.
+ * Ağ hatası olduğu gibi fırlatılır.
+ */
+const fetchWithWake = async (url: string, init: RequestInit): Promise<Response> => {
+  const deadline = Date.now() + WAKE_MAX_MS;
+  let waking = false;
+  try {
+    for (;;) {
+      const response = await fetch(url, init);
+      if (Date.now() >= deadline || !(await isBackendStarting(response))) {
+        return response;
+      }
+      if (!waking) {
+        waking = true;
+        setWaking(1);
+      }
+      await sleep(WAKE_RETRY_MS);
+    }
+  } finally {
+    if (waking) setWaking(-1);
+  }
+};
 
 /* -------------------------------------------------------------------------- */
 /* Token yöneticisi — access bellekte, refresh sessionStorage'da              */
@@ -152,6 +210,9 @@ const parseBody = async (response: Response): Promise<unknown> => {
 const toApiError = (response: Response, payload: unknown): ApiError => {
   const envelope = payload as { error?: { code?: string; message?: string; issues?: ApiError["issues"]; traceId?: string } } | undefined;
   const error = envelope?.error;
+  if (error?.code === "BACKEND_STARTING") {
+    return new ApiError(response.status, error.code, STARTING_MESSAGE, { traceId: error.traceId });
+  }
   return new ApiError(response.status, error?.code ?? `HTTP_${response.status}`, error?.message ?? "İstek tamamlanamadı.", {
     issues: error?.issues,
     traceId: error?.traceId
@@ -179,7 +240,7 @@ const refreshAccessToken = async (): Promise<RefreshResult> => {
   if (!refreshToken) {
     return "invalid";
   }
-  const response = await fetch(buildUrl("/panel/auth/yenile"), {
+  const response = await fetchWithWake(buildUrl("/panel/auth/yenile"), {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Api-Version": API_VERSION },
     body: JSON.stringify({ refreshToken })
@@ -234,8 +295,6 @@ const throwForRefreshResult = (result: RefreshResult): void => {
   }
 };
 
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, auth = true, idempotencyKey, _retried = false } = options;
 
@@ -258,7 +317,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path, options.query), {
+    response = await fetchWithWake(buildUrl(path, options.query), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body)
