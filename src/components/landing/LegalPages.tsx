@@ -273,7 +273,7 @@ export const LegalView: React.FC<Props> = ({ slug, homeHref }) => {
           <p>© {new Date().getFullYear()} NutriCare · Diyetisyen Paneli</p>
           <nav className="legal-footer-links" aria-label="Yasal bağlantılar">
             {LEGAL_LINKS.map((link) => (
-              <a key={link.slug} href={`#/${link.slug}`} aria-current={link.slug === slug ? "page" : undefined}>
+              <a key={link.slug} href={`/${link.slug}/`} aria-current={link.slug === slug ? "page" : undefined}>
                 {link.label}
               </a>
             ))}

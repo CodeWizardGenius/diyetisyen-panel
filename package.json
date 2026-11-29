@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "postbuild": "npx cpx ./dist/index.html ./dist/404.html && echo diyetisyen-panel.com.tr > dist/CNAME",
+    "postbuild": "node scripts/build-public-pages.mjs && echo diyetisyen-panel.com.tr > dist/CNAME",
     "preview": "vite preview",
     "deploy": "gh-pages -d dist"
   },

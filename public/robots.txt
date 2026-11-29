@@ -1,0 +1,67 @@
+# NutriCare - https://diyetisyen-panel.com.tr/
+# Herkese açık tanıtım ve yasal sayfalar taranabilir; panel ekranları taranmamalıdır.
+# Not: Panel ekranları "#/" (hash) rotalarındadır. Tarayıcılar fragment'ı sunucuya göndermez,
+# bu yüzden robots.txt panel rotalarını tek başına engelleyemez; panel zaten ayrı bir URL değildir.
+
+User-agent: *
+Allow: /
+Allow: /iletisim/
+Allow: /kvkk/
+Allow: /gizlilik/
+Allow: /kullanim-sartlari/
+Disallow: /giris
+Disallow: /panel
+Disallow: /mobil
+Disallow: /acik
+Disallow: /api/
+
+# Yapay zekâ / LLM tarayıcıları: herkese açık sayfalar açık, panel kapalı.
+User-agent: GPTBot
+Allow: /
+Allow: /iletisim/
+Allow: /kvkk/
+Allow: /gizlilik/
+Allow: /kullanim-sartlari/
+Disallow: /giris
+Disallow: /panel
+Disallow: /mobil
+Disallow: /acik
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /iletisim/
+Allow: /kvkk/
+Allow: /gizlilik/
+Allow: /kullanim-sartlari/
+Disallow: /giris
+Disallow: /panel
+Disallow: /mobil
+Disallow: /acik
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /iletisim/
+Allow: /kvkk/
+Allow: /gizlilik/
+Allow: /kullanim-sartlari/
+Disallow: /giris
+Disallow: /panel
+Disallow: /mobil
+Disallow: /acik
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /iletisim/
+Allow: /kvkk/
+Allow: /gizlilik/
+Allow: /kullanim-sartlari/
+Disallow: /giris
+Disallow: /panel
+Disallow: /mobil
+Disallow: /acik
+Disallow: /api/
+
+Sitemap: https://diyetisyen-panel.com.tr/sitemap.xml

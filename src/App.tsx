@@ -1,17 +1,5 @@
 import React from "react";
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend
-} from "recharts";
-import {
   LayoutDashboard,
   Users,
   Salad,
@@ -59,7 +47,23 @@ import { SettingsView } from "./components/settings/SettingsView";
 import { SubscriptionBanner } from "./components/billing/SubscriptionBanner";
 import { AlertsView } from "./components/alerts/AlertsView";
 import { LandingPage } from "./components/landing/LandingPage";
-import { LegalView, legalSlugFromPath } from "./components/landing/LegalPages";
+import { LegalView, legalSlugFromPath, LEGAL_LINKS } from "./components/landing/LegalPages";
+import { NotFoundPage } from "./components/landing/NotFoundPage";
+
+// Grafikler ayrı bir parçada: yalnızca grafik gösterildiğinde indirilir (landing'e dahil değil).
+const MeasurementLineChart = React.lazy(() =>
+  import("./components/charts/LazyCharts").then((m) => ({ default: m.MeasurementLineChart }))
+);
+const StepsBarChart = React.lazy(() =>
+  import("./components/charts/LazyCharts").then((m) => ({ default: m.StepsBarChart }))
+);
+const AdherenceLineChart = React.lazy(() =>
+  import("./components/charts/LazyCharts").then((m) => ({ default: m.AdherenceLineChart }))
+);
+const MealsBarChart = React.lazy(() =>
+  import("./components/charts/LazyCharts").then((m) => ({ default: m.MealsBarChart }))
+);
+const ChartFallback: React.FC = () => <p className="muted chart-empty">Grafik yükleniyor…</p>;
 import { ActivityFeed } from "./components/dashboard/ActivityFeed";
 import { WeeklyReport } from "./components/reports/WeeklyReport";
 import { AppointmentRequestPage } from "./components/appointments/AppointmentRequestPage";
@@ -809,16 +813,33 @@ const LEGAL_DOCUMENT_TITLES: Record<string, string> = {
   "kullanim-sartlari": "Kullanım Şartları"
 };
 
-const resolveDocumentTitle = (pathname: string, isAuthed: boolean): string => {
-  const slug = pathname.replace(/^\/+|\/+$/g, "");
+/** Hash rotasının dışındaki (temiz URL) ve hash rotalarındaki bilinen yollar. */
+const ANCHOR_ROUTES = ["/ozellikler", "/nasil-calisir"];
+const PUBLIC_ROUTES = ["/tanitim", "/giris", "/randevu-talep", ...LEGAL_LINKS.map((link) => `/${link.slug}`)];
+
+/** Bilinmeyen yollar gerçek 404 görünümüne düşer (giriş ekranına değil). */
+const isKnownRoute = (routePath: string): boolean =>
+  routePath === "/" ||
+  PUBLIC_ROUTES.includes(routePath) ||
+  ANCHOR_ROUTES.includes(routePath) ||
+  (TAB_KEYS as string[]).includes(routePath.slice(1));
+
+const resolveDocumentTitle = (routePath: string, isAuthed: boolean): string => {
+  const slug = routePath.replace(/^\/+|\/+$/g, "");
   if (slug === "") {
     return isAuthed ? "Dashboard | NutriCare" : "NutriCare | Diyetisyen Paneli";
   }
-  if (slug === "tanitim") {
+  if (!isKnownRoute(routePath)) {
+    return "Sayfa bulunamadı | NutriCare";
+  }
+  if (slug === "tanitim" || ANCHOR_ROUTES.includes(routePath)) {
     return "NutriCare | Diyetisyen Paneli";
   }
   if (slug === "giris") {
     return "Giriş | NutriCare";
+  }
+  if (slug === "randevu-talep") {
+    return "Randevu Talebi | NutriCare";
   }
   if (LEGAL_DOCUMENT_TITLES[slug]) {
     return `${LEGAL_DOCUMENT_TITLES[slug]} | NutriCare`;
@@ -1474,51 +1495,9 @@ const MeasurementChart: React.FC<{ measurements: Measurement[] }> = ({ measureme
     <div className="card chart-card">
       <h3>Kilo & Yağ Oranı Gelişimi</h3>
       <div className="chart chart-tall">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-            <YAxis
-              yAxisId="weight"
-              orientation="left"
-              tick={{ fontSize: 12 }}
-              label={{ value: "kg", angle: -90, position: "insideLeft", fontSize: 12 }}
-            />
-            <YAxis
-              yAxisId="fat"
-              orientation="right"
-              tick={{ fontSize: 12 }}
-              domain={["auto", "auto"]}
-              label={{ value: "% yağ", angle: 90, position: "insideRight", fontSize: 12 }}
-            />
-            <Tooltip
-              labelFormatter={(_, payload) =>
-                payload && payload.length > 0 ? String(payload[0]?.payload?.fullDate ?? "") : ""
-              }
-            />
-            <Legend />
-            <Line
-              yAxisId="weight"
-              type="monotone"
-              dataKey="weightKg"
-              name="Kilo (kg)"
-              stroke="#059669"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
-            />
-            <Line
-              yAxisId="fat"
-              type="monotone"
-              dataKey="bodyFatPercentage"
-              name="Yağ (%)"
-              stroke="#f59e0b"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        <React.Suspense fallback={<ChartFallback />}>
+          <MeasurementLineChart data={data} />
+        </React.Suspense>
       </div>
     </div>
   );
@@ -4298,15 +4277,9 @@ const DrawerHealthTab: React.FC<{ patient: Patient }> = ({ patient }) => {
           <p className="muted">Seçilen dönemde adım verisi yok.</p>
         ) : (
           <div style={{ width: "100%", height: 220 }}>
-            <ResponsiveContainer>
-              <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(value: number) => [`${value.toLocaleString("tr-TR")} adım`, "Adım"]} />
-                <Bar dataKey="adim" fill="#059669" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <React.Suspense fallback={<ChartFallback />}>
+              <StepsBarChart data={chartData} />
+            </React.Suspense>
           </div>
         )}
       </div>
@@ -5823,14 +5796,17 @@ const App: React.FC = () => {
     }
   }, [isAuthed, location.pathname, navigate]);
 
+  // Rota: hash (#/...) aktifse HashRouter yolunu, değilse tarayıcı yolunu kullan.
+  // Böylece herkese açık sayfalar temiz URL'de (/iletisim/) hash'e yönlenmeden açılır.
+  const routePath = "/" + (window.location.hash.length > 1 ? location.pathname : window.location.pathname).replace(/^\/+|\/+$/g, "");
+
   // SEO: her rota için benzersiz sekme başlığı.
   React.useEffect(() => {
-    document.title = resolveDocumentTitle(location.pathname, isAuthed);
-  }, [location.pathname, isAuthed]);
+    document.title = resolveDocumentTitle(routePath, isAuthed);
+  }, [routePath, isAuthed]);
 
   // Tanıtım sayfası: giriş yapılmamışken kök adreste, her zaman #/tanitim adresinde.
   // Diğer adreslerde (örn. süresi dolan oturumda #/settings) doğrudan giriş ekranı açılır.
-  const routePath = location.pathname.replace(/\/+$/, "") || "/";
 
   // Yasal/iletişim sayfaları herkese açıktır (giriş yapılmış olsa da erişilebilir).
   const legalSlug = legalSlugFromPath(routePath);
@@ -5848,6 +5824,11 @@ const App: React.FC = () => {
     );
   }
 
+  // Bilinmeyen adres: giriş ekranı yerine gerçek 404 görünümü.
+  if (!isKnownRoute(routePath)) {
+    return <NotFoundPage homeHref="#/" />;
+  }
+
   if (sessionChecking) {
     return (
       <div className="login-wrapper">
@@ -5858,7 +5839,7 @@ const App: React.FC = () => {
     );
   }
 
-  if (routePath === "/tanitim" || (!isAuthed && routePath === "/")) {
+  if (routePath === "/tanitim" || ANCHOR_ROUTES.includes(routePath) || (!isAuthed && routePath === "/")) {
     return <LandingPage isAuthed={isAuthed} onStart={() => navigate(isAuthed ? "/" : "/giris")} />;
   }
 
@@ -5981,15 +5962,9 @@ const App: React.FC = () => {
                     <p className="muted chart-empty">{NO_MEAL_DATA_MESSAGE}</p>
                   ) : (
                   <div className="chart">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={dashboardCharts.adherence}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-                        <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                        <Tooltip formatter={(value) => [`%${value}`, "Uyum"]} />
-                        <Line type="monotone" dataKey="value" stroke="#059669" strokeWidth={2.5} dot={{ r: 3, fill: "#059669" }} />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <React.Suspense fallback={<ChartFallback />}>
+                      <AdherenceLineChart data={dashboardCharts.adherence} />
+                    </React.Suspense>
                   </div>
                   )}
                 </div>
@@ -6009,15 +5984,9 @@ const App: React.FC = () => {
                     <p className="muted chart-empty">{NO_MEAL_DATA_MESSAGE}</p>
                   ) : (
                   <div className="chart">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={dashboardCharts.meals}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-12} dy={8} height={52} />
-                        <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                        <Tooltip formatter={(value) => [`%${value}`, "Tamamlanan"]} />
-                        <Bar dataKey="done" fill="#10b981" radius={[8, 8, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <React.Suspense fallback={<ChartFallback />}>
+                      <MealsBarChart data={dashboardCharts.meals} />
+                    </React.Suspense>
                   </div>
                   )}
                 </div>

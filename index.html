@@ -3,9 +3,60 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Diyetisyen Paneli</title>
+    <title>NutriCare | Diyetisyen Paneli</title>
+    <meta name="description" content="NutriCare; ölçümleri, uyumu, diyet listelerini ve randevuları bir arada tutar. Hesaplamaları klinik ayarlarınıza göre yapar, riskli danışanları öne çıkarır." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://diyetisyen-panel.com.tr/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#059669" />
+
+    <!-- Open Graph / Twitter: paylaşım önizlemeleri için (1200x630 görsel public/og-image.png). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NutriCare" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:title" content="NutriCare | Diyetisyen Paneli" />
+    <meta property="og:description" content="NutriCare; ölçümleri, uyumu, diyet listelerini ve randevuları bir arada tutar. Hesaplamaları klinik ayarlarınıza göre yapar, riskli danışanları öne çıkarır." />
+    <meta property="og:url" content="https://diyetisyen-panel.com.tr/" />
+    <meta property="og:image" content="https://diyetisyen-panel.com.tr/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NutriCare | Diyetisyen Paneli" />
+    <meta name="twitter:description" content="NutriCare; ölçümleri, uyumu, diyet listelerini ve randevuları bir arada tutar. Hesaplamaları klinik ayarlarınıza göre yapar, riskli danışanları öne çıkarır." />
+    <meta name="twitter:image" content="https://diyetisyen-panel.com.tr/og-image.png" />
+
+    <!-- Yapılandırılmış veri: yalnızca sitede yazılı bilgiler (fiyat, puan, yorum yok). -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "NutriCare",
+            "description": "NutriCare; ölçümleri, uyumu, diyet listelerini ve randevuları bir arada tutan, diyetisyenler için web tabanlı klinik paneli.",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "tr",
+            "url": "https://diyetisyen-panel.com.tr/",
+            "featureList": [
+              "Danışan ve uyum takibi",
+              "Ölçüm ve VKİ grafikleri",
+              "BMR ve diyet planlayıcı",
+              "Randevu takvimi",
+              "Uyarı ve risk merkezi",
+              "Yedekleme ve oturum güvenliği"
+            ]
+          },
+          {
+            "@type": "Organization",
+            "name": "NutriCare",
+            "url": "https://diyetisyen-panel.com.tr/",
+            "email": "destek@diyetisyen-panel.com.tr"
+          }
+        ]
+      }
+    </script>
+
     <!--
       CSP meta etiketi BUILD sırasında vite.config.ts (injectCspMeta) tarafından eklenir;
       dev sunucusu React Fast Refresh için inline script kullandığından statik meta dev'i bozar.
@@ -17,6 +68,24 @@
     <script src="/theme-init.js"></script>
   </head>
   <body>
+    <!-- JavaScript kapalıysa botlar ve tarayıcılar için kısa tanıtım metni. -->
+    <noscript>
+      <div>
+        <h1>NutriCare | Diyetisyen Paneli</h1>
+        <p>
+          NutriCare; diyetisyenler için danışan takibi, ölçüm ve VKİ grafikleri, BMR ve diyet planlayıcı,
+          randevu takvimi ile uyarı ve risk merkezi sunan bir klinik panelidir. Paneli kullanmak için
+          tarayıcınızda JavaScript etkin olmalıdır.
+        </p>
+        <p>İletişim: <a href="mailto:destek@diyetisyen-panel.com.tr">destek@diyetisyen-panel.com.tr</a></p>
+        <nav>
+          <a href="/iletisim/">İletişim</a> ·
+          <a href="/kvkk/">KVKK Aydınlatma Metni</a> ·
+          <a href="/gizlilik/">Gizlilik Politikası</a> ·
+          <a href="/kullanim-sartlari/">Kullanım Şartları</a>
+        </nav>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

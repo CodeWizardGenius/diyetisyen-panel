@@ -1,0 +1,24 @@
+# NutriCare | Diyetisyen Paneli
+
+> NutriCare, diyetisyenler için web tabanlı bir klinik paneldir: danışan takibi, ölçüm ve VKİ grafikleri, BMR ve diyet planlayıcı, randevu takvimi ile uyarı ve risk merkezini tek yerde sunar.
+
+## Özellikler
+
+- Danışan ve uyum takibi
+- Ölçüm ve VKİ grafikleri
+- BMR ve diyet planlayıcı
+- Randevu takvimi
+- Uyarı ve risk merkezi
+- Yedekleme ve oturum güvenliği
+
+## Herkese açık sayfalar
+
+- [Ana sayfa](https://diyetisyen-panel.com.tr/): Tanıtım ve ürün özeti
+- [İletişim](https://diyetisyen-panel.com.tr/iletisim/): Destek ve genel iletişim
+- [KVKK Aydınlatma Metni](https://diyetisyen-panel.com.tr/kvkk/): Kişisel veri işleme bilgilendirmesi
+- [Gizlilik Politikası](https://diyetisyen-panel.com.tr/gizlilik/): Veri toplama ve koruma
+- [Kullanım Şartları](https://diyetisyen-panel.com.tr/kullanim-sartlari/): Kullanım koşulları
+
+## İletişim
+
+- Destek e-postası: destek@diyetisyen-panel.com.tr

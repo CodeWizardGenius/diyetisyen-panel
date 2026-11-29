@@ -74,6 +74,25 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
   };
   const ctaLabel = isAuthed ? "Panele Dön" : "Panele Giriş";
 
+  // Doğrudan "/#ozellikler" veya "/#/ozellikler" ile gelindiğinde ilgili bölüme kaydır.
+  React.useEffect(() => {
+    const target = window.location.hash.replace(/^#\/?/, "");
+    if (target === "ozellikler" || target === "nasil-calisir") {
+      scrollTo(target);
+    }
+    // Yalnızca ilk yüklemede.
+  }, []);
+
+  // Sayfa içi bağlantılar gerçek <a href="#bolum"> olarak kalır (taranabilir); tıklamada
+  // hash değişmesin diye varsayılan davranış engellenir ve yalnızca kaydırma yapılır.
+  const anchorProps = (id: string) => ({
+    href: `#${id}`,
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      scrollTo(id);
+    }
+  });
+
   return (
     <div className="lp">
       <header className="lp-nav">
@@ -88,8 +107,8 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
             </span>
           </span>
           <nav className="lp-nav-links" aria-label="Tanıtım bölümleri">
-            <button type="button" onClick={() => scrollTo("ozellikler")}>Özellikler</button>
-            <button type="button" onClick={() => scrollTo("nasil-calisir")}>Nasıl Çalışır</button>
+            <a {...anchorProps("ozellikler")}>Özellikler</a>
+            <a {...anchorProps("nasil-calisir")}>Nasıl Çalışır</a>
           </nav>
           <button type="button" className="btn btn-primary btn-small" onClick={onStart}>
             {ctaLabel}
@@ -228,7 +247,7 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
           <p>© {new Date().getFullYear()} NutriCare · Diyetisyen Paneli</p>
           <nav className="legal-footer-links" aria-label="Yasal bağlantılar">
             {LEGAL_LINKS.map((link) => (
-              <a key={link.slug} href={`#/${link.slug}`}>
+              <a key={link.slug} href={`/${link.slug}/`}>
                 {link.label}
               </a>
             ))}
