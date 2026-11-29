@@ -3,6 +3,7 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
+  CreditCard,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -23,6 +24,7 @@ import { NutritionPanel } from "./panels/NutritionPanel";
 import { NotificationsPanel } from "./panels/NotificationsPanel";
 import { SchedulePanel } from "./panels/SchedulePanel";
 import { SecurityPanel, type ImportResult } from "./panels/SecurityPanel";
+import { SubscriptionPanel } from "./panels/SubscriptionPanel";
 
 interface Props {
   patients: SettingsPatient[];
@@ -40,7 +42,8 @@ const SECTIONS: Array<{ key: SettingsSectionKey; label: string; icon: React.Reac
   { key: "beslenme", label: "Beslenme & Hesaplama", icon: <Utensils size={16} /> },
   { key: "bildirim", label: "Bildirimler & Risk", icon: <Bell size={16} /> },
   { key: "calisma", label: "Çalışma & Seanslar", icon: <Calendar size={16} /> },
-  { key: "guvenlik", label: "Güvenlik & Sistem", icon: <ShieldCheck size={16} /> }
+  { key: "guvenlik", label: "Güvenlik & Sistem", icon: <ShieldCheck size={16} /> },
+  { key: "abonelik", label: "Abonelik", icon: <CreditCard size={16} /> }
 ];
 
 const collectErrors = (draft: ClinicSettings): string[] => {
@@ -182,8 +185,10 @@ export const SettingsView: React.FC<Props> = ({
               onImportData={onImportData}
             />
           ) : null}
+          {section === "abonelik" ? <SubscriptionPanel /> : null}
         </div>
 
+        {section === "abonelik" ? null : (
         <div className="settings-actionbar">
           <div className="settings-actionbar-info">
             {isDirty ? (
@@ -211,6 +216,7 @@ export const SettingsView: React.FC<Props> = ({
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

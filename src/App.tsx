@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SettingsView } from "./components/settings/SettingsView";
+import { SubscriptionBanner } from "./components/billing/SubscriptionBanner";
 import { AlertsView } from "./components/alerts/AlertsView";
 import { LandingPage } from "./components/landing/LandingPage";
 import { LegalView, legalSlugFromPath } from "./components/landing/LegalPages";
@@ -777,7 +778,7 @@ type AppTab = "dashboard" | "patients" | "plans" | "appointments" | "alerts" | "
 
 const TAB_KEYS: AppTab[] = ["dashboard", "patients", "plans", "appointments", "alerts", "settings"];
 
-const SETTINGS_SECTIONS: SettingsSectionKey[] = ["profil", "beslenme", "bildirim", "calisma", "guvenlik"];
+const SETTINGS_SECTIONS: SettingsSectionKey[] = ["profil", "beslenme", "bildirim", "calisma", "guvenlik", "abonelik"];
 
 /** "?bolum=beslenme" → Ayarlar'da açılacak bölüm; geçersizse undefined. */
 const settingsSectionFromSearch = (search: string): SettingsSectionKey | undefined => {
@@ -5918,6 +5919,8 @@ const App: React.FC = () => {
             }
           }}
         />
+
+        <SubscriptionBanner />
 
         <main className="content">
           <div className="page-head">

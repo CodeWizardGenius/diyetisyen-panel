@@ -1,0 +1,64 @@
+/* Abonelik bileşenleri (üst bant, kullanım çubuğu, plan kartları). */
+
+.subscription-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.subscription-banner-info {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.subscription-banner-warning {
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.subscription-banner-danger {
+  background: rgba(244, 63, 94, 0.14);
+}
+
+.usage-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+
+.usage-bar-fill {
+  height: 100%;
+  background: #10b981;
+  transition: width 0.3s ease;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.plan-card {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-card-current {
+  border-color: #10b981;
+}
+
+.plan-price {
+  font-size: 1.15rem;
+  font-weight: 600;
+}

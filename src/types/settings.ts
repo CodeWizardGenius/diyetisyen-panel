@@ -5,7 +5,7 @@ import { IS_HTTP } from "../api/config";
 
 export type BmrFormula = "mifflin" | "harris";
 
-export type SettingsSectionKey = "profil" | "beslenme" | "bildirim" | "calisma" | "guvenlik";
+export type SettingsSectionKey = "profil" | "beslenme" | "bildirim" | "calisma" | "guvenlik" | "abonelik";
 
 export interface MacroPreset {
   id: string;
