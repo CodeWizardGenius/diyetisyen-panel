@@ -40,6 +40,9 @@ import { IS_HTTP, cache, errorMessage, insightApi, notifyServerData, subscribeSe
 import { buildAlerts, isQuietNow, timeAgoTr, type EnginePatient } from "./alertEngine";
 import { AlertRulesPanel } from "./AlertRulesPanel";
 import { classNames } from "../settings/classNames";
+import { useCanWrite } from "../../features/billing/subscription";
+
+const READONLY_TITLE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
 
 interface Props {
   patients: EnginePatient[];
@@ -118,6 +121,8 @@ const AlertCard: React.FC<{
   onDelete: (id: string) => void;
   onView: (patientId: number) => void;
 }> = ({ alert, onResolve, onReopen, onWhatsApp, onDelete, onView }) => {
+  const canWrite = useCanWrite();
+  const ro = { disabled: !canWrite, title: canWrite ? undefined : READONLY_TITLE };
   const accent = SEVERITY_META[alert.severity].accent;
   return (
     <article
@@ -157,11 +162,11 @@ const AlertCard: React.FC<{
           <MessageCircle size={14} /> WhatsApp
         </button>
         {alert.isResolved ? (
-          <button type="button" className="btn btn-outline btn-small" onClick={() => onReopen(alert.id)}>
+          <button type="button" className="btn btn-outline btn-small" onClick={() => onReopen(alert.id)} {...ro}>
             <Undo2 size={14} /> Geri Al
           </button>
         ) : (
-          <button type="button" className="btn btn-primary btn-small" onClick={() => onResolve(alert.id)}>
+          <button type="button" className="btn btn-primary btn-small" onClick={() => onResolve(alert.id)} {...ro}>
             <CheckCircle2 size={14} /> Çözüldü
           </button>
         )}
@@ -170,6 +175,7 @@ const AlertCard: React.FC<{
           className="icon-btn inbox-delete"
           aria-label="Uyarıyı sil"
           onClick={() => onDelete(alert.id)}
+          {...ro}
         >
           <Trash2 size={15} />
         </button>
@@ -179,6 +185,7 @@ const AlertCard: React.FC<{
 };
 
 export const AlertsView: React.FC<Props> = ({ patients, getMeasurements, getMobileEvents, onOpenPatient }) => {
+  const canWrite = useCanWrite();
   const [tab, setTab] = React.useState<AlertsTab>("inbox");
   const [rules, setRules] = React.useState<AlertRules>(() =>
     IS_HTTP ? (cache.rules ?? DEFAULT_ALERT_RULES) : loadAlertRules(rulesFromClinicSettings())
@@ -550,7 +557,8 @@ export const AlertsView: React.FC<Props> = ({ patients, getMeasurements, getMobi
                 type="button"
                 className="btn btn-outline btn-small"
                 onClick={handleDeleteResolved}
-                disabled={counts.resolved === 0}
+                disabled={counts.resolved === 0 || !canWrite}
+                title={canWrite ? undefined : READONLY_TITLE}
               >
                 <Trash2 size={14} /> Çözülenleri Sil
               </button>
@@ -558,7 +566,8 @@ export const AlertsView: React.FC<Props> = ({ patients, getMeasurements, getMobi
                 type="button"
                 className="btn btn-danger btn-small"
                 onClick={handleDeleteAll}
-                disabled={alerts.length === 0}
+                disabled={alerts.length === 0 || !canWrite}
+                title={canWrite ? undefined : READONLY_TITLE}
               >
                 <Trash2 size={14} /> Tümünü Sil
               </button>

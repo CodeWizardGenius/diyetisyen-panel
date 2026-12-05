@@ -11,6 +11,9 @@ import {
 import { timeAgoTr } from "../alerts/alertEngine";
 import { classNames } from "../settings/classNames";
 import { IS_HTTP, errorMessage, messagesApi, notifyServerData, subscribeServerData } from "../../api";
+import { useCanWrite } from "../../features/billing/subscription";
+
+const READONLY_TITLE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
 
 /** Hazır mesaj şablonları (FAZ 2 · madde 7). */
 export const MESSAGE_TEMPLATES = [
@@ -61,6 +64,7 @@ const isOutbound = (event: MobileEvent): boolean =>
 
 /** Panelden danışana uygulama içi mesaj gönderme + okundu bilgisi takibi. */
 export const MessageComposer: React.FC<Props> = ({ patients, initialPatientId, onClose }) => {
+  const canWrite = useCanWrite();
   const [patientId, setPatientId] = React.useState<number>(() => initialPatientId ?? patients[0]?.id ?? 0);
   const [templateId, setTemplateId] = React.useState<string>("serbest");
   const [templates, setTemplates] = React.useState<ComposerTemplate[]>(DEFAULT_COMPOSER_TEMPLATES);
@@ -277,7 +281,7 @@ export const MessageComposer: React.FC<Props> = ({ patients, initialPatientId, o
           <button type="button" className="btn btn-outline" onClick={openWhatsApp} disabled={!text.trim()}>
             WhatsApp ile gönder
           </button>
-          <button type="button" className="btn btn-primary" onClick={send} disabled={!text.trim()}>
+          <button type="button" className="btn btn-primary" onClick={send} disabled={!text.trim() || !canWrite} title={canWrite ? undefined : READONLY_TITLE}>
             <Send size={14} /> Gönder
           </button>
         </div>
@@ -294,7 +298,7 @@ export const MessageComposer: React.FC<Props> = ({ patients, initialPatientId, o
               <Smartphone size={14} /> Mesaj geçmişi{patientName ? ` · ${patientName}` : ""}
             </h4>
             {lastOutboundUnread ? (
-              <button type="button" className="btn btn-outline btn-small" onClick={simulateRead}>
+              <button type="button" className="btn btn-outline btn-small" onClick={simulateRead} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                 Okundu simüle et (mobil)
               </button>
             ) : null}

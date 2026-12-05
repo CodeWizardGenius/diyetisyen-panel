@@ -248,6 +248,10 @@ export const LegalView: React.FC<Props> = ({ slug, homeHref }) => {
             <p className="muted legal-updated">Son güncelleme: {content.updated}</p>
           </div>
 
+          <div className="legal-draft-banner" role="note">
+            Taslak — hukuki inceleme bekliyor
+          </div>
+
           <article className="card legal-content">
             {content.sections.map((section) => (
               <section key={section.heading}>
@@ -270,7 +274,7 @@ export const LegalView: React.FC<Props> = ({ slug, homeHref }) => {
 
       <footer className="lp-footer">
         <div className="lp-container legal-footer">
-          <p>© {new Date().getFullYear()} NutriCare · Diyetisyen Paneli</p>
+          <p>{`© ${new Date().getFullYear()} NutriCare · Diyetisyen Paneli`}</p>
           <nav className="legal-footer-links" aria-label="Yasal bağlantılar">
             {LEGAL_LINKS.map((link) => (
               <a key={link.slug} href={`/${link.slug}/`} aria-current={link.slug === slug ? "page" : undefined}>

@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { ExportAuditLog } from "../../../schemas";
 import { useToast } from "../../ui/toast";
 import { verifyPassword } from "../../../utils/crypto";
+import { useCanWrite } from "../../../features/billing/subscription";
 import { IS_HTTP, authApi, backupApi, bootstrapCore, errorMessage, isApiError, notifyServerData } from "../../../api";
 import type { BackupPayload, ExportAuditEntry } from "../../../api/types";
 
@@ -178,6 +179,7 @@ export const SecurityPanel: React.FC<Props> = ({
   dietitianName,
   onImportData
 }) => {
+  const canWrite = useCanWrite();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const { showToast } = useToast();
   const [exported, setExported] = React.useState<string | null>(null);
@@ -209,6 +211,8 @@ export const SecurityPanel: React.FC<Props> = ({
 
   const handlePasswordChange = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Kullanıcı kararı (2026-12-05): salt okunurda şifre değiştirme de kapalı.
+    if (!canWrite) return;
     if (!passwordForm.eski || passwordForm.yeni.length < 8) {
       setPasswordMsg({ ok: false, text: "Yeni şifre en az 8 karakter olmalı." });
       return;
@@ -554,7 +558,7 @@ export const SecurityPanel: React.FC<Props> = ({
               />
             </Field>
             <div className="form-full">
-              <button type="submit" className="btn btn-primary btn-small" disabled={passwordPending}>
+              <button type="submit" className="btn btn-primary btn-small" disabled={passwordPending || !canWrite} title={canWrite ? undefined : "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin."}>
                 {passwordPending ? "Kaydediliyor…" : "Şifreyi Değiştir"}
               </button>
               {passwordMsg ? (
@@ -597,7 +601,8 @@ export const SecurityPanel: React.FC<Props> = ({
             type="button"
             className="btn btn-outline btn-small"
             onClick={() => fileInputRef.current?.click()}
-            disabled={backupBusy !== null}
+            disabled={backupBusy !== null || !canWrite}
+            title={canWrite ? undefined : "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin."}
           >
             <Upload size={14} /> {backupBusy === "import" ? "Yükleniyor…" : "JSON Yükle"}
           </button>

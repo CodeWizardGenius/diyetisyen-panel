@@ -96,12 +96,12 @@ Ek backend değişiklikleri: `PatientSchema.compliance` nullable (veri yok = nul
 |---|---|
 | Backend `pnpm typecheck` | ✅ |
 | Backend `pnpm lint` | ✅ |
-| Backend `pnpm test` | ✅ 84/84 |
-| Backend `pnpm openapi` + openapi snapshot testi | ✅ |
+| Backend `pnpm test` | ✅ 146/146, atlanan 0 (2026-12-05, Docker açık) |
+| Backend `pnpm openapi:check` | ✅ 122 uç (2026-12-05) |
 | Panel `npm run build` (`VITE_API_MODE=http`, `VITE_API_BASE_URL=http://localhost:3000`) | ✅ |
 | Panel `npm run build` (env yok) | ✅ beklenen hata: "VITE_API_MODE belirtin" (bkz. §8) |
 | `VITE_API_MODE=http` + taban adres yok | ✅ beklenen derleme hatası |
-| Panel `npx tsc --noEmit` | ⚠️ bir tip hatası bulunup düzeltildi; sonrasında kabuk (pwsh) başlatma hatası nedeniyle yeniden koşulamadı |
+| Panel `npx tsc --noEmit` | ✅ (2026-12-05 yeniden koşuldu, exit 0) |
 | Üretim CSP meta + `dist/_headers` | ✅ `connect-src 'self' <API kökeni>` |
 | Tarayıcı: gerçek backend ile giriş + dashboard | ✅ (dyt@test.nutricare) |
 | Tarayıcı: sayfa yenilendikten sonra oturum (refresh) | ✅ dashboard korundu |
@@ -111,7 +111,8 @@ Ek backend değişiklikleri: `PatientSchema.compliance` nullable (veri yok = nul
 | Tarayıcı: dashboard/öncelik/aktivite sunucudan | ✅ |
 | Tarayıcı: http modunda `localStorage` boş | ✅ yalnız `sessionStorage` token/idle |
 | Tarayıcı: backend kapalıyken hata mesajı | ✅ "Sunucuya ulaşılamıyor..." + tekrar dene |
-| Tarayıcı: uçtan uca tüm kabul listesi | ⚠️ kısmi (aşağıdaki açık işler) |
+| Tarayıcı: uçtan uca kabul listesi | ✅ 2026-12-05 turu (§5); yalnız hatırlatma ve salt okunur http denenmedi |
+| Panel `vite build` mock + http (`VITE_API_BASE_URL=https://api.example.com`) | ✅ 2026-12-05 |
 
 **Not:** İlk turda Vite sunucusu 5175’teydi ve gateway CORS varsayılanı 5173 olduğu için tarayıcı
 testleri geçici bir aynı-köken proxy ile yapıldı. İkinci turda 5173 kullanıldı ve kalıcı Vite dev
@@ -122,31 +123,27 @@ ve gateway CORS köken listesiyle çalışır; `PUT`/`PATCH` için gateway’in 
 
 | # | Ölçüt | Durum | Not |
 |---|---|---|---|
-| 1 | Yanlış şifre → Türkçe hata; doğru şifre → dashboard; yenilemede oturum | ✅ (giriş + yenileme) / ⚠️ yanlış şifre UI denenmedi | `dyt@test.nutricare` ile giriş, sayfa yenilenince oturum korundu; hata mesajı `error.message` |
-| 2 | Access süresi dolunca sessiz yenileme; refresh geçersizse giriş | ⚠️ kod hazır, kısa TTL ile denenmedi | Tek uçuşlu refresh + 401'de tek retry |
-| 3 | Çıkışta `/panel/auth/cikis`, eski token 401 | ⚠️ kod hazır, tarayıcıda denenmedi | `authApi.cikis` + `clearTokens` |
+| 1 | Yanlış şifre → Türkçe hata; doğru şifre → dashboard; yenilemede oturum | ✅ (2026-12-05) | Yanlış şifre → "Bilgiler hatalı."; doğru şifre → dashboard; yenilemede oturum korundu |
+| 2 | Access süresi dolunca sessiz yenileme; refresh geçersizse giriş | ✅ (2026-12-05) | `PANEL_ACCESS_TTL_SEC=60` (geçici override) ile 60 sn sonra `/panel/auth/yenile` 200 → istekler 200, oturum korundu; tur boyunca 3 kez tekrarlandı |
+| 3 | Çıkışta `/panel/auth/cikis`, eski token 401 | ✅ (2026-12-05) | `/panel/auth/cikis` 204 → giriş ekranı; çıkıştan önceki refresh token ile `/panel/auth/yenile` 401 |
 | 4 | Danışan ekle/düzenle/sil, başka tarayıcıda görünür | ✅ (ekle + yenile) | `Panel Test Danışan` eklendi, yenilemede korundu, sonra silindi; `localStorage` boş kaldı |
-| 5 | Ölçüm/not/hatırlatma/plan/çizelge/randevu/uyarı/mesaj/bildirim kalıcı | ⚠️ kısmi | Profil ve randevu talebi onayı yazıldı; diğer yazma uçları kod bağlı |
+| 5 | Ölçüm/not/hatırlatma/plan/çizelge/randevu/uyarı/mesaj/bildirim kalıcı | ✅ / ⚠️ hatırlatma | Uyum boş danışan eklendi; yalnız kilo ile ölçüm (diğer alanlar "—"), not (`PUT …/notlar` 200), plan ata (`PUT …/plan` 200), öğün çizelgesi (`PUT …/ogun-cizelgesi` 200), mesaj (`POST …/mesajlar` 201), bildirim okundu (`POST …/okundu` 200); danışan/ölçüm/not sayfa yenilemesinden sonra kalıcı. Hatırlatma: seed hesabında hatırlatma saati tanımlı değil, denenmedi. **Düzeltildi:** yeni danışanda "14 Günlük Plan" sekmesi `templateName` null hatasıyla paneli çökertiyordu |
 | 6 | Dashboard/öncelik/uyarı/rapor sunucudan | ✅ dashboard/öncelik/aktivite | `cache.dashboard/priority/alerts`; haftalık rapor `insightApi` |
-| 7 | Public randevu linki → talep → onay | ✅ onay / ⚠️ link üretimi denenmedi | Panelde talep onaylandı (3→2, randevuya düştü) |
-| 8 | Panelden mobil davet → `POST /mobil/auth/davet/{token}` | ⚠️ UI eklendi, denenmedi | Danışan çekmecesinde “Mobil Davet” kartı `patientsApi.davet` çağırır |
+| 7 | Public randevu linki → talep → onay | ✅ (2026-12-05) | Çekmece → "Link üret" (`…/randevu-linki` 200) → ayrı sekmede talep → "Bekliyor" → panelde Onayla (200) → randevu "Onaylı" |
+| 8 | Panelden mobil davet → `POST /mobil/auth/davet/{token}` | ✅ (2026-12-05) | **Düzeltildi:** kart e-posta/telefon göndermiyordu, backend her zaman 400 veriyordu; karta "E-posta veya telefon" alanı eklendi. Sonra davet 200, `POST /mobil/auth/davet/{token}` 200 (token + refresh), aynı anahtar ikinci kez 404 |
 | 9 | İki diyetisyen birbirini göremez (404) | ✅ backend entegrasyon testi | Çapraz erişim 404 testi mevcut |
 | 10 | Backend kapalıyken çökmez, anlaşılır hata + tekrar dene | ✅ | “Sunucuya ulaşılamıyor…” + giriş butonuyla tekrar deneme |
 | 11 | `VITE_API_MODE=mock` ile backend'siz çalışma | ✅ tarayıcıda denendi | Demo 3 danışan, `localStorage` yolu korundu |
 | 12 | Üretim derlemesi hatasız; CSP API'ye izin verir | ✅ | `npm run build` yeşil; meta + `_headers` `connect-src 'self' <API kökeni>` |
 | 13 | http modunda `localStorage`'da danışan/klinik verisi yok | ✅ tarayıcıda denendi | Yalnız `sessionStorage` token/idle; `localStorage` boş |
-
-**Tarayıcı turu notu:** giriş, oturum yenileme, danışan ekleme/silme, profil kaydetme, randevu
-talebi onaylama, dashboard/öncelik/aktivite, hata durumu ve `mock` modu gerçek backend'e karşı
-denendi. Kalan yazma uçları (ölçüm, not, hatırlatma, plan, öğün çizelgesi, mesaj, bildirim, KVKK,
-davet) aynı API katmanından çağrılıyor ancak bu turda tek tek denenmedi.
+| 14 | Abonelik sona erince salt okunur mod (mock, 2026-12-05) | ✅ (mock) | Mock deneme 30 gün; `trialEndsAt` geçmişe çekilince üst bant görünür. Danışan, ölçüm, plan ata, not, randevu (Onayla dahil), uyarı (Çözüldü/Sil/Tümünü Sil/kural kaydet) düğmeleri kapalı; KVKK silme talebi ve fatura bilgisi açık (gateway'de de muaf). Randevu "Onayla" ve uyarı düğmeleri bu turda kancaya bağlandı. Ayarlar "Değişiklikleri Kaydet", "Varsayılanlara Sıfırla" ve yedek "JSON Yükle" de kapalı (kullanıcı kararı: salt okunurda ayarlar tamamen kilitli, kısmi kayıt olmaz); dışa aktarma (JSON/CSV İndir) açık. Ayrı "Şifre Değiştir" formu da salt okunurda kapalı (kullanıcı kararı; gateway `/panel/auth`'u muaf tutsa da panel göndermez). Bu form yalnız http modunda görünür; tarayıcıda denenmedi. http modunda aboneliği bitirecek bir yönetim komutu olmadığı için salt okunur mod yalnız mock'ta denendi; http'de abonelik sekmesi (backfill sonrası "Deneme · 4 Ocak 2027 (30 gün) · 13/75") doğrulandı. Öğün çizelgesi kutuları da bu turda kancaya bağlandı |
 
 ## 5.1 Bilinen sınırlar / açık işler
 
-- **Uçtan uca tarayıcı turu kısmi:** giriş, oturum yenileme, danışan ekleme/silme, profil
-  kaydetme, randevu talebi onaylama, dashboard/öncelik/aktivite, hata durumu ve `mock` modu gerçek
-  backend'e karşı denendi. Ölçüm/not/plan/öğün çizelgesi/mesaj/bildirim/KVKK/davet akışları bu turda
-  tek tek denenmedi.
+- **Tarayıcı turu (2026-12-05):** yerel backend (`docker compose`, 15 servis sağlıklı) ve http modunda §5'teki 1–8 maddeleri denendi. Denenmeyenler: hatırlatma (seed hesabında saat tanımlı değil) ve http modunda salt okunur mod (aboneliği bitiren komut yok).
+- **Silinen danışanın diğer servis verisi kalıyor:** silme onayı "ölçüm geçmişi, randevuları … kaldırılır" diyor, ama `patient.deleted` olayını appointment ve tracking dinlemiyor. Test danışanı silindikten sonra randevusu ve ölçümü yerel DB'de duruyordu. **Karar (2026-12-05): panel metni düzeltildi.** http modunda onay penceresi artık "Danışan listeden kaldırılır. Ölçüm, randevu, plan, not ve mesaj kayıtları sunucuda saklanmaya devam eder. Bu işlem panelden geri alınamaz." diyor (tarayıcıda doğrulandı); mock modda eski metin doğru olduğu için korundu.
+- **KVKK silme sagası (2026-12-05, kuruldu):** önceden talep yalnız kayıt açıyordu ve hiçbir servis veri silmiyordu; panelden açılan talepte "Onayla" kartı da görünmüyordu (rıza durumu güncellenmiyordu). Artık: talep → "Bekliyor" kartı → onay → "İşleniyor" → 9 servis verisini siler → rıza `deleted`, danışan listeden kalkar. Yerel yığında tarayıcıyla denendi: ölçüm, not, plan, öğün çizelgesi, mesaj, randevu linki, metrik satırları 0'a indi, 9/9 adım `done`. Gizlilik sekmesi metinleri http modunda "tüm veriler silinir" diye güncellendi (mock modda yalnız mobil olaylar silindiği için eski metin korundu). Ayrıntı: backend `docs/05-GUVENLIK-KVKK.md` §5.3.1.
+- **Çıkıştan sonra `sessionStorage`'da `nutricare.session_user` kalıyor** (token yok). Küçük; çıkışta temizlenmesi önerilir.
 - **Yedek kapsamı:** sunucu yedeği danışan + ölçüm içerir; plan/not/hatırlatma/öğün çizelgesi taşınmaz.
 - **Uyarı yeniden açma** sunucuda yok; koşul sürüyorsa motor uyarıyı kendisi yeniden açar.
 - **Dashboard 7 günlük grafikleri** istemcideki öğün çizelgesi verisinden üretiliyor; sunucu
@@ -286,3 +283,45 @@ bu yerel veritabanında bulunmadı (daha önce temizlenmiş).
 - Ayarlar bölüm hatası, bir servis kasıtlı durdurularak denenmedi; birleşik uç ve kod dalı doğrulandı.
 - Yedek danışan + ölçüm kapsamındadır; plan/not/hatırlatma/öğün çizelgesi taşınmaz.
 - Yerel test sırasında oluşturulan randevu linki ve denetim kayıtları veritabanında kaldı; danışan kopyası silindi.
+
+## 10. Abonelik / salt okunur mod (`ABONELIK-2`, 2026-12-04)
+
+### 10.1 Değişen dosyalar
+
+| Dosya | Değişiklik |
+|---|---|
+| `src/api/billing.ts` (yeni), `billingTypes.ts` | `billingApi`: abonelik durumu, ödeme geçmişi, fatura bilgileri, ödeme başlatma, plan değiştir, iptal/geri al, kart güncelle; mock modda `localStorage` tabanlı `slp_abonelik` yerine `nutricare.billing.mock` anahtarı |
+| `src/api/client.ts` | `ABONELIK_REQUIRED_EVENT`; yanıt gövdesindeki `ABONELIK_GEREKLI` hata kodu bu olayı yayınlar; `PLAN_LIMITI` (409) `issues` (limit/activePatients) ile Türkçe mesaja çevrilir |
+| `src/features/billing/subscription.ts` | store: `loadSubscription`, `markReadOnly()`, `useSubscription()`, `useCanWrite()`; `ABONELIK_REQUIRED_EVENT` dinleyicisi → anında salt okunur |
+| `src/components/billing/SubscriptionBanner.tsx` (yeni) | Salt okunur bandı: "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin." + "Abone ol" düğmesi (Ayarlar → Abonelik sekmesine gider) |
+| `src/components/settings/panels/SubscriptionPanel.tsx` (yeni) | Ayarlar → Abonelik sekmesi: mevcut plan/dönem/deneme durumu, plan kartları (aylık/yıllık), sözleşme onayı, fatura formu (TCKN 11 hane / VKN 10 hane doğrulaması sunucuda), ödeme geçmişi, iptal/geri al |
+| `src/components/settings/SettingsView.tsx` | `abonelik` bölümü kayda eklendi |
+| `src/App.tsx` | Tüm yazma düğmeleri `useCanWrite()` ile kapatıldı (`disabled` + `READONLY_TITLE` ipucu); `loadSubscription()` oturum açılışında bir kez çağrılıyor; `SubscriptionBanner` yerleşimde (tüm sekmelerde) |
+| `src/components/messaging/MessageComposer.tsx` | Gönder/şablon yazma düğmeleri aynı kancaya bağlandı |
+| `src/components/landing/LegalPages.tsx` | Sözleşme/iade sayfaları "Taslak — hukuki inceleme bekliyor" bandıyla işaretlendi; hukuki metin uydurulmadı |
+| `src/components/landing/LandingPage.tsx` | "Fiyatlar" bölümü `GET /acik/planlar` verisiyle (kart başına aylık/yıllık fiyat, danışan limiti); fetch hata/boş dönerse bölüm hiç render edilmez ve nav "Fiyatlar" bağlantısı da gizlenir |
+| `src/main.css` | `.lp-price-*` kart stilleri + 900/640px kırılımları, `.legal-draft-banner` |
+| `vite.config.ts` | CSP'ye `frame-src 'self' https://checkout.iyzipay.com https://sandbox-checkout.iyzipay.com` eklendi; `_headers` üretimi tek kaynak (`public/_headers` kaldırıldı — dist'e işlenmiyordu) |
+
+### 10.2 Davranış
+
+- Erişim düzeyi sunucuda tarihlerden türetilir; panel yalnızca `access` alanını okur. `salt_okunur` iken tüm yazma düğmeleri kapalıdır ve sunucu ayrıca `403 ABONELIK_GEREKLI` döner (çift katman).
+- Sunucudan 403 `ABONELIK_GEREKLI` herhangi bir istekte gelirse `client.ts` `ABONELIK_REQUIRED_EVENT` yayar → `subscription.ts` `markReadOnly()` → tüm düğmeler anında kilitlenir ve üst bant açılır. Sayfa yenilemeye gerek yoktur.
+- `PLAN_LIMITI` salt okunura GEÇİRMEZ; mesajda limit bilgisi gösterilir, kullanıcı plandan bağımsız olarak okumaya/deyine yazmaya devam edebilir (sunucu reddeder).
+- Salt okunurda da okuma (listeleme, dışa aktarım, yazdırma, PDF) açıktır — bilinçli karar.
+
+### 10.3 Doğrulama
+
+| # | Kontrol | Sonuç |
+|---|---|---|
+| 1 | `VITE_API_MODE=mock corepack pnpm build` | ✅ geçti; `dist/_headers` artık `frame-src` içeriyor (iyzico canlı + sandbox) |
+| 2 | `VITE_API_MODE=http VITE_API_BASE_URL=https://api.example.com corepack pnpm build` | ✅ geçti; bundle `api.example.com`'u içeriyor, kaynakta gömülü adres yok |
+| 3 | Mock modda tarayıcı kontrolü (2026-12-04) | ✅ Landing "Fiyatlar" bölümü üç planla listelendi; panelde Ayarlar → Abonelik sekmesi açıldı; mock abonelik `sona_erdi` yapılınca bant göründü, "Yeni Danışan"/"Düzenle"/"Plan Ata"/sil düğmeleri `disabled`, "Görüntüle" açık kaldı; mock anahtarı varsayılana döndürülünce düğmeler yeniden açıldı |
+| 4 | Backend | `vitest run` 146/146 (atlanan 0); `tsc`, `eslint`, `openapi:check` temiz |
+
+### 10.4 Bilinen sınırlar
+
+- Salt okunur düğme ipuçları tarayıcıya özgü `title` aracı ipucudur; özel bir tooltip yok.
+- `useCanWrite()` veri yoksa (abonelik henüz yüklenmedi) `true` döner; asıl zorlayıcı sunucu tarafındaki 403'tür.
+- iyzico checkout sayfası (gerçek ödeme) bu turda test edilmedi; sandbox abonelik uçları 100001 "Sistem hatası" döndürdüğü için **teyit bekliyor** (bkz. `nutricare-backend/docs/16-ABONELIK-RAPORU.md` §6). Canlı dağıtım ayrıca onay gerektirir.
+- `dist/` çıktısı repoya girmez; canlıya alma Cloudflare üzerinden ayrı onayla yapılır.

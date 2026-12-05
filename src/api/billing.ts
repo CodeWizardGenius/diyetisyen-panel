@@ -12,12 +12,12 @@ import type {
 
 /**
  * Abonelik API'si. `http` modunda backend billing uçlarına gider; `mock` modunda
- * localStorage tabanlı sahte abonelik çalışır (deneme 14 gün; "ödeme" doğrudan aktif yapar).
+ * localStorage tabanlı sahte abonelik çalışır (deneme 30 gün, backend `TRIAL_DAYS` ile aynı; "ödeme" doğrudan aktif yapar).
  */
 
 export const TERMS_VERSION = "2026-11-01";
 const MOCK_KEY = "nutricare.billing.mock";
-const TRIAL_DAYS = 14;
+const TRIAL_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
 const PLAN_LIMITS: Record<PlanCode, number | null> = { baslangic: 15, profesyonel: 75, klinik: null };
