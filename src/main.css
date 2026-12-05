@@ -2003,3 +2003,185 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
   .legal-content { padding: 18px 15px; }
   .legal-main { padding: 32px 0 48px; }
 }
+
+/* ---------- Oturum açılış ekranı ---------- */
+/* SessionSplash: sayfa yenilenirken oturum geri yüklenirken gösterilen markalı açılış.
+   Zemin iki temada da koyu kalır (giriş ekranındaki .login-wrapper havası), yazılar AA kontrastındadır. */
+.splash-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  background: radial-gradient(700px 360px at 18% 8%, rgba(16, 185, 129, 0.2), transparent 70%),
+    radial-gradient(700px 360px at 88% 92%, rgba(16, 185, 129, 0.13), transparent 70%),
+    var(--slate-950);
+  transition: opacity 0.18s ease;
+}
+.splash-backdrop.is-closing { opacity: 0; }
+
+/* Çok yavaş süzülen iki ışık lekesi (göz yormaz; reduce tercihinde kapalı). */
+.splash-glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  will-change: transform;
+}
+.splash-glow-a {
+  top: -140px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.16), transparent 65%);
+  animation: splash-drift-a 26s ease-in-out infinite alternate;
+}
+.splash-glow-b {
+  bottom: -160px;
+  right: -140px;
+  background: radial-gradient(circle, rgba(5, 150, 105, 0.13), transparent 65%);
+  animation: splash-drift-b 30s ease-in-out infinite alternate;
+}
+
+@keyframes splash-drift-a {
+  from { transform: translate(0, 0); }
+  to { transform: translate(60px, 40px); }
+}
+@keyframes splash-drift-b {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-50px, -30px); }
+}
+
+/* Ortalanmış tek blok: yukarı kayarak ve belirerek girer, oturum hazır olunca söner. */
+.splash-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  padding: 20px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.splash-block.is-visible { opacity: 1; transform: none; }
+.splash-block.is-closing {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* Marka işareti: zümrüt degrade yuvarlatılmış kare + Leaf. */
+.splash-badge {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.35);
+  margin-bottom: 18px;
+}
+
+/* İnce, belirsiz (indeterminate) ilerleme halkası — marka işaretinin etrafında yavaş döner. */
+.splash-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: 22px;
+  border: 2px solid transparent;
+  border-top-color: rgba(110, 231, 183, 0.75);
+  border-right-color: rgba(110, 231, 183, 0.35);
+  animation: splash-spin 1.6s linear infinite;
+}
+@keyframes splash-spin {
+  to { transform: rotate(360deg); }
+}
+
+.splash-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--slate-100);
+}
+.splash-subtitle {
+  margin: 4px 0 22px;
+  font-size: 0.82rem;
+  color: var(--slate-400);
+}
+
+/* Durum satırları: metin değişimleri yumuşak (opacity), yerleşim zıplamasın diye sabit yükseklik. */
+.splash-status {
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.splash-line { margin: 0; }
+.splash-line-main {
+  height: 1.5em;
+  line-height: 1.5em;
+  font-size: 0.92rem;
+  color: var(--slate-200);
+}
+.splash-line-hint,
+.splash-line-long {
+  height: 2.4em;
+  line-height: 1.45;
+  font-size: 0.78rem;
+  color: var(--slate-400);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.splash-line-hint.is-shown,
+.splash-line-long.is-shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.splash-reload {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.splash-reload:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Hareket azaltma: dönme/ışık süzülmesi ve kayma kapalı, yalnız opacity geçişi kalır.
+   Üstteki ana bloktan ayrı durur çünkü geçersiz kılmanın splash tanımlarından sonra gelmesi gerekir. */
+@media (prefers-reduced-motion: reduce) {
+  .splash-glow-a,
+  .splash-glow-b,
+  .splash-ring {
+    animation: none;
+  }
+  .splash-block {
+    transform: none;
+    transition: opacity 0.18s ease;
+  }
+}
+
+/* 360 px'e kadar taşma yok; marka ve yazılar orantılı küçülür. */
+@media (max-width: 420px) {
+  .splash-badge { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 14px; }
+  .splash-ring { inset: -6px; border-radius: 19px; }
+  .splash-title { font-size: 1.28rem; }
+  .splash-subtitle { font-size: 0.76rem; }
+  .splash-line-main { font-size: 0.88rem; }
+  .splash-line-hint,
+  .splash-line-long { font-size: 0.74rem; }
+}

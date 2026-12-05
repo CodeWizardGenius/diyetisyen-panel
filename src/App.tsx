@@ -74,6 +74,7 @@ import { AppointmentRequestPage } from "./components/appointments/AppointmentReq
 import { buildAppointmentRequestUrl } from "./types/patientLinks";
 import { PriorityList } from "./components/dashboard/PriorityList";
 import { useToast } from "./components/ui/toast";
+import SessionSplash from "./components/ui/SessionSplash";
 import { buildPriorityList } from "./components/dashboard/priority";
 import { PatientTimeline } from "./components/patient/PatientTimeline";
 import { AppointmentSummary } from "./components/appointments/AppointmentSummary";
@@ -5231,6 +5232,22 @@ const App: React.FC = () => {
     return Boolean(snapshot.token) && snapshot.expiresAt > Date.now();
   });
   const [sessionChecking, setSessionChecking] = React.useState(IS_HTTP);
+  // Açılış ekranı kapanışı: oturum hazır olunca splash 200 ms sönerek kapansın (ani kaybolma yok).
+  const [splashClosing, setSplashClosing] = React.useState(false);
+  const everCheckedRef = React.useRef(false);
+  if (sessionChecking) {
+    everCheckedRef.current = true;
+  }
+  // Render aşaması güncellemesi: sessionChecking false'a düştüğü anda splash hâlâ ağaçtayken
+  // is-closing uygulanır; böylece araya "boş kare" girmez ve sönme animasyonu görünür.
+  if (!sessionChecking && everCheckedRef.current && !splashClosing) {
+    setSplashClosing(true);
+  }
+  React.useEffect(() => {
+    if (!splashClosing) return;
+    const t = window.setTimeout(() => setSplashClosing(false), 200);
+    return () => window.clearTimeout(t);
+  }, [splashClosing]);
   const [serverTick, setServerTick] = React.useState(0);
   const [remainingSec, setRemainingSec] = React.useState(() => {
     if (IS_HTTP) {
@@ -5939,13 +5956,17 @@ const App: React.FC = () => {
     return <NotFoundPage homeHref="#/" />;
   }
 
-  if (sessionChecking) {
+  // Geliştirme önizlemesi: ?splash=1 (sabit göster) / ?splash=waking (uzun bekleme metinleri hemen).
+  // `import.meta.env.DEV` üretimde false olduğundan bu dal üretim derlemesinde çalışmaz.
+  const splashQuery = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("splash") : null;
+  const splashPreview = splashQuery === "waking" ? "waking" : splashQuery === "1" ? "1" : null;
+
+  if (splashPreview || sessionChecking || splashClosing) {
     return (
-      <div className="login-wrapper">
-        <div className="card login-card">
-          <p className="muted">Oturum kontrol ediliyor…</p>
-        </div>
-      </div>
+      <SessionSplash
+        preview={splashPreview}
+        closing={!sessionChecking && splashClosing}
+      />
     );
   }
 
