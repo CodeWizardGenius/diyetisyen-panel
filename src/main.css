@@ -1167,6 +1167,13 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
   width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--emerald-bg); color: var(--emerald-dark);
 }
+.lp-price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lp-price-card { background: var(--surface); border: 1px solid var(--slate-200); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
+.lp-price-card h3 { font-size: 1.05rem; margin: 0; }
+.lp-price-amount { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.lp-price-amount small { font-size: 0.85rem; font-weight: 500; color: var(--slate-500); margin-left: 4px; }
+.lp-price-meta { margin: 0; font-size: 0.85rem; color: var(--slate-500); }
+.lp-price-card .btn { margin-top: auto; justify-content: center; }
 
 .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .lp-step { position: relative; border: 1px solid var(--slate-200); border-radius: var(--radius); padding: 22px; background: var(--bg); }
@@ -1186,6 +1193,15 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
 }
 .lp-disclaimer svg { flex-shrink: 0; margin-top: 2px; color: #b45309; }
 
+#sss { scroll-margin-top: 80px; }
+.lp-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 980px; margin: 0 auto; }
+.lp-faq-item {
+  background: var(--surface); border: 1px solid var(--slate-200); border-radius: var(--radius); padding: 22px;
+  box-shadow: var(--shadow);
+}
+.lp-faq-item h3 { font-size: 1rem; margin: 0 0 8px; }
+.lp-faq-item p { margin: 0; font-size: 0.9rem; line-height: 1.65; color: var(--slate-500); }
+
 .lp-cta {
   display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
   padding: 36px 40px; border-radius: 24px; color: #fff;
@@ -1204,11 +1220,14 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
   .lp-hero-grid { grid-template-columns: 1fr; gap: 36px; }
   .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-steps { grid-template-columns: 1fr; }
+  .lp-price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .lp-container { padding: 0 16px; }
   .lp-nav-links { display: none; }
   .lp-features { grid-template-columns: 1fr; }
+  .lp-price-grid { grid-template-columns: 1fr; }
+  .lp-faq { grid-template-columns: 1fr; }
   .lp-section { padding: 52px 0; }
   .lp-cta { padding: 28px 22px; }
   .lp-cta .btn { width: 100%; justify-content: center; }
@@ -1770,6 +1789,8 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
 .legal-head h1 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); margin: 14px 0 12px; letter-spacing: -0.02em; }
 .legal-intro { margin: 0 auto; }
 .legal-updated { margin-top: 10px; }
+.legal-draft-banner { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 760px; margin: 0 auto 18px; padding: 10px 16px; border-radius: 12px; background: #fffbeb; border: 1px solid var(--amber-soft, #fcd34d); color: #92400e; font-size: 0.86rem; font-weight: 600; text-align: center; }
+[data-theme="dark"] .legal-draft-banner { background: rgba(251, 191, 36, 0.12); border-color: #a16207; color: #fcd34d; }
 .legal-content { max-width: 860px; margin: 0 auto; padding: 28px 32px; }
 .legal-content section + section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--slate-100); }
 .legal-content h2 { font-size: 1.05rem; margin: 0 0 10px; color: var(--slate-800); }

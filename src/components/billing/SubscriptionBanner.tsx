@@ -24,7 +24,7 @@ export const SubscriptionBanner: React.FC = () => {
   if (data.access === "salt_okunur") {
     return (
       <div className="subscription-banner subscription-banner-danger" role="alert">
-        <span>Aboneliğiniz sona erdi — panel salt okunur. Danışan uygulamaları etkilenmez.</span>
+        <span>Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.</span>
         <button type="button" className="btn btn-primary btn-small" onClick={goToBilling}>
           Abone ol
         </button>

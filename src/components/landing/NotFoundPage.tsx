@@ -41,7 +41,7 @@ export const NotFoundPage: React.FC<Props> = ({ homeHref }) => (
 
     <footer className="lp-footer">
       <div className="lp-container legal-footer">
-        <p>© {new Date().getFullYear()} NutriCare · Diyetisyen Paneli</p>
+        <p>{`© ${new Date().getFullYear()} NutriCare · Diyetisyen Paneli`}</p>
         <nav className="legal-footer-links" aria-label="Yasal bağlantılar">
           {LEGAL_LINKS.map((link) => (
             <a key={link.slug} href={`/${link.slug}/`}>

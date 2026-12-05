@@ -25,6 +25,9 @@ import { NotificationsPanel } from "./panels/NotificationsPanel";
 import { SchedulePanel } from "./panels/SchedulePanel";
 import { SecurityPanel, type ImportResult } from "./panels/SecurityPanel";
 import { SubscriptionPanel } from "./panels/SubscriptionPanel";
+import { useCanWrite } from "../../features/billing/subscription";
+
+const READONLY_TITLE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
 
 interface Props {
   patients: SettingsPatient[];
@@ -103,6 +106,8 @@ export const SettingsView: React.FC<Props> = ({
 }) => {
   const { draft, updateDraft, isDirty, save, resetDefaults, toast, unavailable, reload } = useSettings();
   const [section, setSection] = React.useState<SettingsSectionKey>(initialSection ?? "profil");
+  // Salt okunurda ayarların hiçbiri kaydedilmez (güvenlik dahil); kısmi kayıt olmasın diye.
+  const canWrite = useCanWrite();
 
   // Ayarlar açıkken başka bir sayfadan bölüm bağlantısıyla gelinirse o bölüme geç.
   React.useEffect(() => {
@@ -125,7 +130,7 @@ export const SettingsView: React.FC<Props> = ({
       : undefined;
 
   const handleSave = () => {
-    if (errors.length > 0) {
+    if (!canWrite || errors.length > 0) {
       return;
     }
     onSessionTimeoutSave(draft.security.sessionTimeoutMin);
@@ -203,14 +208,15 @@ export const SettingsView: React.FC<Props> = ({
             ) : null}
           </div>
           <div className="card-actions">
-            <button type="button" className="btn btn-outline" onClick={resetDefaults}>
+            <button type="button" className="btn btn-outline" onClick={resetDefaults} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
               <RotateCcw size={15} /> Varsayılanlara Sıfırla
             </button>
             <button
               type="button"
               className="btn btn-primary"
               onClick={handleSave}
-              disabled={!isDirty || errors.length > 0}
+              disabled={!canWrite || !isDirty || errors.length > 0}
+              title={canWrite ? undefined : READONLY_TITLE}
             >
               <Save size={15} /> Değişiklikleri Kaydet
             </button>

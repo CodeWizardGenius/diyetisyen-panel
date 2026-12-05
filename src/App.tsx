@@ -45,6 +45,10 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { SettingsView } from "./components/settings/SettingsView";
 import { SubscriptionBanner } from "./components/billing/SubscriptionBanner";
+import { loadSubscription, useCanWrite } from "./features/billing/subscription";
+
+/** Salt okunur modda yazma düğmeleri için araç ipucu. */
+const READONLY_TITLE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
 import { AlertsView } from "./components/alerts/AlertsView";
 import { LandingPage } from "./components/landing/LandingPage";
 import { LegalView, legalSlugFromPath, LEGAL_LINKS } from "./components/landing/LegalPages";
@@ -927,7 +931,9 @@ const PatientCard: React.FC<{
   onEdit: (patient: Patient) => void;
   onAssignPlan: (patient: Patient) => void;
   onDelete: (patient: Patient) => void;
-}> = ({ patient, onOpen, onEdit, onAssignPlan, onDelete }) => (
+}> = ({ patient, onOpen, onEdit, onAssignPlan, onDelete }) => {
+  const canWrite = useCanWrite();
+  return (
   <div className="card patient-card">
     <div className="patient-card-header">
       <span className="cell-user">
@@ -967,14 +973,15 @@ const PatientCard: React.FC<{
       <button className="btn btn-primary" onClick={() => onOpen(patient)}>
         Görüntüle
       </button>
-      <button className="btn btn-outline" onClick={() => onEdit(patient)}>Düzenle</button>
-      <button className="btn btn-outline" onClick={() => onAssignPlan(patient)}>Plan Ata</button>
-      <button className="icon-btn patient-delete" aria-label={`${patient.name} sil`} onClick={() => onDelete(patient)}>
+      <button className="btn btn-outline" onClick={() => onEdit(patient)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>Düzenle</button>
+      <button className="btn btn-outline" onClick={() => onAssignPlan(patient)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>Plan Ata</button>
+      <button className="icon-btn patient-delete" aria-label={`${patient.name} sil`} onClick={() => onDelete(patient)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
         <Trash2 size={15} />
       </button>
     </div>
   </div>
-);
+  );
+};
 
 /** Paket satırı özet metni: "Paket adı · kalan X seans · Y gün (bitiş)". */
 const packageSummary = (pkg: PatientPackage, now: number = Date.now()): string => {
@@ -997,6 +1004,7 @@ const PatientFormModal: React.FC<{
   onSubmit: (draft: PatientDraft) => void;
 }> = ({ initial, onClose, onSubmit }) => {
   const dialogRef = useModalDismiss(onClose);
+  const canWrite = useCanWrite();
   const today = new Date().toISOString().slice(0, 10);
   const [values, setValues] = React.useState(() => ({
     name: initial?.name ?? "",
@@ -1142,7 +1150,7 @@ const PatientFormModal: React.FC<{
           </div>
           <div className="modal-actions">
             <button type="button" className="btn btn-outline" onClick={onClose}>Vazgeç</button>
-            <button type="submit" className="btn btn-primary">{initial ? "Kaydet" : "Danışan Ekle"}</button>
+            <button type="submit" className="btn btn-primary" disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>{initial ? "Kaydet" : "Danışan Ekle"}</button>
           </div>
         </form>
       </div>
@@ -1282,7 +1290,8 @@ const MealGrid: React.FC<{
   grid: MealGridState;
   elapsed: number;
   onToggle: (day: number, meal: number) => void;
-}> = ({ grid, elapsed, onToggle }) => (
+  disabled?: boolean;
+}> = ({ grid, elapsed, onToggle, disabled = false }) => (
   <div className="table-scroll">
     <table className="meal-grid">
       <thead>
@@ -1303,6 +1312,8 @@ const MealGrid: React.FC<{
                   <input
                     type="checkbox"
                     checked={done}
+                    disabled={disabled}
+                    title={disabled ? READONLY_TITLE : undefined}
                     onChange={() => onToggle(dayIndex, mealIndex)}
                     aria-label={`${GRID_MEALS[mealIndex].label} (Gün ${dayIndex + 1}) — ${
                       done ? "tamamlandı" : "tamamlanmadı"
@@ -1550,6 +1561,7 @@ const MeasurementEntryModal: React.FC<{
   };
 
   const dialogRef = useModalDismiss(onClose);
+  const canWrite = useCanWrite();
 
   const liveBMI =
     values.weightKg && values.heightCm && !Number.isNaN(Number(values.weightKg)) && !Number.isNaN(Number(values.heightCm))
@@ -1628,7 +1640,7 @@ const MeasurementEntryModal: React.FC<{
             <button type="button" className="btn btn-outline" onClick={onClose}>
               Vazgeç
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button type="submit" className="btn btn-primary" disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
               Ölçümü Kaydet
             </button>
           </div>
@@ -1640,6 +1652,7 @@ const MeasurementEntryModal: React.FC<{
 
 const MeasurementsTab: React.FC<{ patient: Patient }> = ({ patient }) => {
   const { showToast } = useToast();
+  const canWrite = useCanWrite();
   const [measurements, setMeasurements] = React.useState<Measurement[]>(() =>
     getInitialMeasurements(patient.id)
   );
@@ -1747,7 +1760,7 @@ const MeasurementsTab: React.FC<{ patient: Patient }> = ({ patient }) => {
               {latestCategory ? <span className="badge">{latestCategory}</span> : null}
             </div>
           ) : null}
-          <button className="btn btn-primary btn-small" onClick={() => setModal("new")}>
+          <button className="btn btn-primary btn-small" onClick={() => setModal("new")} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
             + Yeni Ölçüm
           </button>
         </div>
@@ -1795,10 +1808,10 @@ const MeasurementsTab: React.FC<{ patient: Patient }> = ({ patient }) => {
                       <td className="muted">{m.notes || "—"}</td>
                       <td style={{ textAlign: "right" }}>
                         <div className="row-actions">
-                          <button className="btn btn-outline btn-small" onClick={() => setModal(m)}>
+                          <button className="btn btn-outline btn-small" onClick={() => setModal(m)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                             Düzenle
                           </button>
-                          <button className="icon-btn" aria-label={`${m.date} ölçümünü sil`} onClick={() => handleDelete(m)}>
+                          <button className="icon-btn" aria-label={`${m.date} ölçümünü sil`} onClick={() => handleDelete(m)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                             <Trash2 size={15} />
                           </button>
                         </div>
@@ -2131,6 +2144,7 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
   );
   // Klinik ayarları sekme açılırken bir kez okunur (Ayarlar ayrı sekmede düzenlenir).
   const clinic = React.useMemo(() => loadSettings(), []);
+  const canWrite = useCanWrite();
   const [items, setItems] = usePersistentState<PlanItem[]>("dp_plan_items", DEFAULT_PLAN_ITEMS, { onError: handleStorageError });
   const [repeat, setRepeat] = usePersistentState("dp_plan_repeat", { every: 14, unit: "day" }, { onError: handleStorageError });
   const [templateName, setTemplateName] = usePersistentState("dp_plan_name", "2 Haftalık Fit Plan", { onError: handleStorageError });
@@ -2681,7 +2695,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
               type="button"
               className="btn btn-primary btn-small"
               onClick={saveAsTemplate}
-              disabled={templateBusy !== null}
+              disabled={templateBusy !== null || !canWrite}
+              title={canWrite ? undefined : READONLY_TITLE}
             >
               <Plus size={14} /> Şablon olarak kaydet
             </button>
@@ -2715,7 +2730,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                       type="button"
                       className="btn btn-primary btn-small"
                       onClick={() => assignTemplate(template)}
-                      disabled={templateBusy !== null}
+                      disabled={templateBusy !== null || !canWrite}
+                      title={canWrite ? undefined : READONLY_TITLE}
                     >
                       Danışana Ata
                     </button>
@@ -2723,7 +2739,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                       type="button"
                       className="btn btn-outline btn-small"
                       onClick={() => renameTemplate(template)}
-                      disabled={templateBusy !== null}
+                      disabled={templateBusy !== null || !canWrite}
+                      title={canWrite ? undefined : READONLY_TITLE}
                     >
                       Adını Değiştir
                     </button>
@@ -2732,7 +2749,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                       className="icon-btn icon-btn-danger"
                       aria-label={`${template.name} şablonunu sil`}
                       onClick={() => deleteTemplate(template)}
-                      disabled={templateBusy !== null}
+                      disabled={templateBusy !== null || !canWrite}
+                      title={canWrite ? undefined : READONLY_TITLE}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -2874,7 +2892,7 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
               <button className="btn btn-primary" onClick={handlePdfExport}>
                 <Printer size={15} /> Diyet Listesini PDF İndir
               </button>
-              <button className="btn btn-outline" onClick={handleSavePlan}>
+              <button className="btn btn-outline" onClick={handleSavePlan} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                 <FileText size={15} /> Kaydet
               </button>
               <button className="btn btn-outline plan-copy-btn" onClick={openCopy}>
@@ -2892,7 +2910,7 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                   placeholder="örn. 2 Haftalık Fit Plan — Kopya"
                 />
                 <div className="card-actions">
-                  <button type="button" className="btn btn-primary btn-small plan-copy-save" onClick={handleCopySave}>
+                  <button type="button" className="btn btn-primary btn-small plan-copy-save" onClick={handleCopySave} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                     Kopyayı Kaydet
                   </button>
                   <button type="button" className="btn btn-outline btn-small" onClick={() => setCopyOpen(false)}>
@@ -3436,6 +3454,7 @@ const AppointmentFormModal: React.FC<{
   onSubmit: (draft: AppointmentDraft) => void;
 }> = ({ patients, others, initial, initialPatientId, onClose, onSubmit }) => {
   const dialogRef = useModalDismiss(onClose);
+  const canWrite = useCanWrite();
   const schedule = React.useMemo(() => loadSettings().schedule, []);
   const [values, setValues] = React.useState<AppointmentDraft>(() => {
     const initialPatient = initial
@@ -3537,7 +3556,7 @@ const AppointmentFormModal: React.FC<{
           </div>
           <div className="modal-actions">
             <button type="button" className="btn btn-outline" onClick={onClose}>Vazgeç</button>
-            <button type="submit" className="btn btn-primary">{initial ? "Kaydet" : "Randevu Ekle"}</button>
+            <button type="submit" className="btn btn-primary" disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>{initial ? "Kaydet" : "Randevu Ekle"}</button>
           </div>
         </form>
       </div>
@@ -3553,6 +3572,7 @@ const AppointmentsView: React.FC<{
   onMessage: (patientId: number) => void;
 }> = ({ patients, query, getMeasurements, getMobileEvents, onMessage }) => {
   const { showToast } = useToast();
+  const canWrite = useCanWrite();
   const handleStorageError = React.useCallback(
     (error: Error) => showToast(error.message, "error"),
     [showToast]
@@ -3723,7 +3743,7 @@ const AppointmentsView: React.FC<{
         <h3>
           <CalendarDays size={16} /> Yaklaşan Randevular
         </h3>
-        <button className="btn btn-primary btn-small" onClick={openAdd}>
+        <button className="btn btn-primary btn-small" onClick={openAdd} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
           <Plus size={14} /> Yeni Randevu
         </button>
       </div>
@@ -3745,10 +3765,10 @@ const AppointmentsView: React.FC<{
                     {request.note ? <span className="muted"> — {request.note}</span> : null}
                   </span>
                   <span className="row-actions">
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => approveRequest(request.id)}>
+                    <button type="button" className="btn btn-primary btn-small" onClick={() => approveRequest(request.id)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                       Onayla
                     </button>
-                    <button type="button" className="btn btn-outline btn-small" onClick={() => rejectRequest(request.id)}>
+                    <button type="button" className="btn btn-outline btn-small" onClick={() => rejectRequest(request.id)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                       Reddet
                     </button>
                   </span>
@@ -3795,6 +3815,8 @@ const AppointmentsView: React.FC<{
                         <button
                           className="btn btn-primary btn-small appt-approve"
                           onClick={() => approveAppointment(appt)}
+                          disabled={!canWrite}
+                          title={canWrite ? undefined : READONLY_TITLE}
                         >
                           Onayla
                         </button>
@@ -3802,8 +3824,8 @@ const AppointmentsView: React.FC<{
                       <button className="btn btn-outline btn-small" onClick={() => setSummaryAppt(appt)}>
                         Özet
                       </button>
-                      <button className="btn btn-outline btn-small" onClick={() => openEdit(appt)}>Düzenle</button>
-                      <button className="icon-btn" aria-label="Randevuyu sil" onClick={() => handleDelete(appt)}>
+                      <button className="btn btn-outline btn-small" onClick={() => openEdit(appt)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>Düzenle</button>
+                      <button className="icon-btn" aria-label="Randevuyu sil" onClick={() => handleDelete(appt)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -3858,6 +3880,7 @@ const AppointmentsView: React.FC<{
 
 const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
   const { showToast } = useToast();
+  const canWrite = useCanWrite();
   // Her çizimde güncel kayıt okunur; ölçüm sekmesindeki ekleme/düzenleme/silme hemen yansır.
   const measurements = getInitialMeasurements(patient.id);
   const latest = measurements.length > 0 ? measurements[measurements.length - 1] : undefined;
@@ -3870,6 +3893,8 @@ const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
   const [linkBusy, setLinkBusy] = React.useState(false);
   const [inviteToken, setInviteToken] = React.useState<string | null>(null);
   const [inviteBusy, setInviteBusy] = React.useState(false);
+  // Backend davette e-posta veya telefondan birini zorunlu tutar (InviteSchema).
+  const [inviteContact, setInviteContact] = React.useState("");
   const requestLink = IS_HTTP ? (serverLink ?? "") : buildAppointmentRequestUrl(patient.id);
   const [copied, setCopied] = React.useState(false);
 
@@ -3895,9 +3920,14 @@ const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
   }, [patient.id]);
 
   const createInvite = () => {
+    const contact = inviteContact.trim();
+    if (!contact) {
+      showToast("Davet için danışanın e-postasını veya telefonunu girin.", "error");
+      return;
+    }
     setInviteBusy(true);
     void patientsApi
-      .davet(patient.id)
+      .davet(patient.id, contact.includes("@") ? { email: contact } : { phone: contact })
       .then((result) => setInviteToken(result.davetToken))
       .catch((error: unknown) => showToast(errorMessage(error), "error"))
       .finally(() => setInviteBusy(false));
@@ -4000,7 +4030,7 @@ const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
                   geçerli.
                 </p>
               ) : null}
-              <button type="button" className="btn btn-primary btn-small" onClick={createLink} disabled={linkBusy}>
+              <button type="button" className="btn btn-primary btn-small" onClick={createLink} disabled={linkBusy || !canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                 {linkBusy ? "Oluşturuluyor…" : linkState?.active ? "Yeni link üret" : "Link üret"}
               </button>
               {linkState?.active ? (
@@ -4044,9 +4074,20 @@ const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
               </button>
             </>
           ) : (
-            <button type="button" className="btn btn-primary btn-small" onClick={createInvite} disabled={inviteBusy}>
-              {inviteBusy ? "Oluşturuluyor…" : "Davet anahtarı oluştur"}
-            </button>
+            <>
+              <input
+                className="input"
+                aria-label="Danışan e-postası veya telefonu"
+                placeholder="E-posta veya telefon"
+                maxLength={200}
+                value={inviteContact}
+                onChange={(event) => setInviteContact(event.target.value)}
+                disabled={inviteBusy || !canWrite}
+              />
+              <button type="button" className="btn btn-primary btn-small" onClick={createInvite} disabled={inviteBusy || !canWrite || !inviteContact.trim()} title={canWrite ? undefined : READONLY_TITLE}>
+                {inviteBusy ? "Oluşturuluyor…" : "Davet anahtarı oluştur"}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -4325,6 +4366,7 @@ const BulkAssignModal: React.FC<{
   onConfirm: (assignments: BulkAssignment[]) => void;
 }> = ({ patients, initialPatientId, templateName, onClose, onConfirm }) => {
   const dialogRef = useModalDismiss(onClose);
+  const canWrite = useCanWrite();
   const [selected, setSelected] = React.useState<Record<number, boolean>>(() => ({ [initialPatientId]: true }));
   const [rows, setRows] = React.useState<Record<number, BulkRow>>({});
   const [error, setError] = React.useState("");
@@ -4469,7 +4511,7 @@ const BulkAssignModal: React.FC<{
         {error ? <p className="field-error">{error}</p> : null}
         <div className="modal-actions">
           <button type="button" className="btn btn-outline" onClick={onClose}>Vazgeç</button>
-          <button type="button" className="btn btn-primary plan-bulk-confirm" onClick={confirm}>
+          <button type="button" className="btn btn-primary plan-bulk-confirm" onClick={confirm} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
             Seçilenlere Ata
           </button>
         </div>
@@ -4483,6 +4525,7 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
   patients,
   onUpdatePatient
 }) => {
+  const canWrite = useCanWrite();
   const [grid, setGrid] = React.useState<MealGridState>(() => readMealGrid(patient.id));
   const elapsed = elapsedPlanDays(patient.startDate);
   const compliance = gridCompliance(grid, elapsed);
@@ -4504,7 +4547,10 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
   }, []);
 
   const templates = React.useMemo(() => {
-    const saved = Object.values(readPatientRecord<SavedPatientPlan>(PATIENT_PLANS_KEY)).map((plan) => plan.templateName);
+    // Planı olmayan danışanın kaydı null gelebilir (http modunda yeni danışan); atla.
+    const saved = Object.values(readPatientRecord<SavedPatientPlan | null>(PATIENT_PLANS_KEY))
+      .map((plan) => plan?.templateName)
+      .filter((name): name is string => Boolean(name));
     return Array.from(
       new Set([patient.plan, ...serverTemplates.map((template) => template.name), ...saved, ...BASE_PLAN_TEMPLATES])
     ).filter((name) => name && name !== "Plan atanmadı");
@@ -4519,6 +4565,7 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
   const [bulkOpen, setBulkOpen] = React.useState(false);
 
   const handleToggle = (day: number, meal: number) => {
+    if (!canWrite) return;
     const next = grid.map((row, d) => (d === day ? row.map((done, m) => (m === meal ? !done : done)) : row));
     setGrid(next);
     writeMealGrid(patient.id, next);
@@ -4561,8 +4608,8 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
           .catch((error: unknown) => setAssignMsg({ ok: false, text: errorMessage(error) }));
         return;
       }
-      const template = Object.values(readPatientRecord<SavedPatientPlan>(PATIENT_PLANS_KEY)).find(
-        (item) => item.templateName === planName
+      const template = Object.values(readPatientRecord<SavedPatientPlan | null>(PATIENT_PLANS_KEY)).find(
+        (item): item is SavedPatientPlan => item?.templateName === planName
       );
       const plan: SavedPatientPlan = {
         templateName: planName,
@@ -4592,8 +4639,8 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
   /** Şablon içeriği: kayıtlı bir plan varsa ondan, yoksa varsayılan öğelerden alınır. */
   const templatePlan = React.useMemo(
     () =>
-      Object.values(readPatientRecord<SavedPatientPlan>(PATIENT_PLANS_KEY)).find(
-        (plan) => plan.templateName === planName
+      Object.values(readPatientRecord<SavedPatientPlan | null>(PATIENT_PLANS_KEY)).find(
+        (plan): plan is SavedPatientPlan => plan?.templateName === planName
       ) ?? null,
     [planName]
   );
@@ -4681,7 +4728,7 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
             {compliance === null ? "Plan henüz başlamadı" : `Çizelgeye göre uyum %${compliance} · ${elapsed}/${PLAN_DAYS} gün`}
           </span>
         </div>
-        <MealGrid grid={grid} elapsed={elapsed} onToggle={handleToggle} />
+        <MealGrid grid={grid} elapsed={elapsed} onToggle={handleToggle} disabled={!canWrite} />
       </div>
       <div className="card">
         <h3><ChefHat size={15} /> Plan Atama</h3>
@@ -4703,8 +4750,8 @@ const DrawerPlanTab: React.FC<{ patient: Patient; patients: Patient[]; onUpdateP
             <input id="dp-cycle" type="number" min={1} max={365} className="input" value={cycleDays} onChange={(event) => setCycleDays(event.target.value)} />
           </div>
           <div className="drawer-plan-action">
-            <button type="button" className="btn btn-primary" onClick={handleAssign}>Ata / Güncelle</button>
-            <button type="button" className="btn btn-outline plan-bulk-open" onClick={() => setBulkOpen(true)}>
+            <button type="button" className="btn btn-primary" onClick={handleAssign} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>Ata / Güncelle</button>
+            <button type="button" className="btn btn-outline plan-bulk-open" onClick={() => setBulkOpen(true)} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
               Toplu Ata
             </button>
           </div>
@@ -4766,6 +4813,7 @@ const SEVERITY_BADGE: Record<PatientAlert["severity"], string> = {
 };
 
 const DrawerNotificationsTab: React.FC<{ patient: Patient }> = ({ patient }) => {
+  const canWrite = useCanWrite();
   const slots = React.useMemo(() => loadSettings().notifications.reminderSlots, []);
   const [times, setTimes] = React.useState<ReminderTimes>(() => {
     const saved = readPatientRecord<ReminderTimes>(PATIENT_REMINDERS_KEY)[patient.id] ?? {};
@@ -4867,7 +4915,7 @@ const DrawerNotificationsTab: React.FC<{ patient: Patient }> = ({ patient }) => 
             ))
           )}
           <div>
-            <button type="button" className="btn btn-primary btn-small" onClick={saveReminders} disabled={slots.length === 0}>
+            <button type="button" className="btn btn-primary btn-small" onClick={saveReminders} disabled={slots.length === 0 || !canWrite} title={canWrite ? undefined : READONLY_TITLE}>
               Kaydet
             </button>
           </div>
@@ -4891,7 +4939,7 @@ const DrawerNotificationsTab: React.FC<{ patient: Patient }> = ({ patient }) => 
         />
         <div className="card-actions card-actions-spaced">
           <span className="muted">{saved ? "Kaydedildi." : "Kaydedilmemiş değişiklik var."}</span>
-          <button type="button" className="btn btn-primary btn-small" onClick={saveNote} disabled={saved}>
+          <button type="button" className="btn btn-primary btn-small" onClick={saveNote} disabled={saved || !canWrite} title={canWrite ? undefined : READONLY_TITLE}>
             Notu Kaydet
           </button>
         </div>
@@ -4920,9 +4968,10 @@ const DrawerNotificationsTab: React.FC<{ patient: Patient }> = ({ patient }) => 
 };
 
 /**
- * KVKK sekmesi: mobil uygulamadaki rıza durumu + veri silme talebinin işlenmesi.
- * Talep işlendiğinde danışanın tüm mobil verileri silinir ve rıza "geri çekildi"
- * olarak kaydedilir; panel ölçümleri ve plan kayıtları etkilenmez.
+ * KVKK sekmesi: rıza durumu + veri silme talebinin işlenmesi.
+ * http modunda onay, backend'de KVKK silme sagasını başlatır (`tum_veri`, E1): ölçüm, plan,
+ * not, randevu, mesaj, sağlık kayıtları ve mobil hesap tüm servislerden silinir; bitince rıza
+ * `deleted` olur ve danışan listeden kalkar. mock modunda yalnız mobil olaylar silinir.
  */
 const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -4943,6 +4992,15 @@ const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
       ? (consentEvent.payload as ConsentPayload).scope
       : undefined;
   const meta = consentChipMeta(status);
+  // http: sunucudaki talebin saga durumu (pending | running | completed | failed).
+  const requestStatus = IS_HTTP ? serverKvkk?.deletionRequest?.status : undefined;
+
+  const refreshFromServer = () => {
+    void hydratePatient(patient.id).then(() => {
+      setVersion((current) => current + 1);
+      notifyServerData();
+    });
+  };
 
   /** Danışan adına silme talebi kaydı oluşturur; veriler onaya kadar korunur. */
   const createDeletionRequest = () => {
@@ -4978,6 +5036,7 @@ const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
       void consentApi
         .silmeOnayla(patient.id, requestId)
         .then(() => hydratePatient(patient.id))
+        .then(() => setVersion((current) => current + 1))
         .catch((error: unknown) => window.alert(errorMessage(error)));
       setProcessedAt(Date.now());
       setConfirmOpen(false);
@@ -5026,17 +5085,53 @@ const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
         ) : null}
         {processedAt ? (
           <p className="import-ok" role="status">
-            Talep onaylandı: danışanın mobil verileri silindi ve akışa “verileri KVKK talebiyle silindi” kaydı düşüldü.
+            {IS_HTTP
+              ? "Talep onaylandı: danışanın verileri tüm servislerde siliniyor."
+              : "Talep onaylandı: danışanın mobil verileri silindi ve akışa “verileri KVKK talebiyle silindi” kaydı düşüldü."}
           </p>
         ) : null}
         {status === "deleted" ? (
           <p className="muted">
-            Danışanın tüm mobil verileri silindi. Yeni veri paylaşımı için yeniden KVKK onayı gerekir.
+            {IS_HTTP
+              ? "Danışanın tüm verileri silindi."
+              : "Danışanın tüm mobil verileri silindi. Yeni veri paylaşımı için yeniden KVKK onayı gerekir."}
           </p>
         ) : null}
       </div>
 
-      {status === "deletion_requested" ? (
+      {status === "deletion_requested" && requestStatus === "running" ? (
+        <div className="card">
+          <h3>
+            <ShieldAlert size={15} /> Veri Silme — İşleniyor
+          </h3>
+          <p className="muted">
+            {patient.name} için veriler tüm servislerde siliniyor. İşlem tamamlanınca danışan listeden kalkar.
+          </p>
+          <div className="card-actions">
+            <button type="button" className="btn btn-outline btn-small" onClick={refreshFromServer}>
+              Durumu yenile
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {status === "deletion_requested" && requestStatus === "failed" ? (
+        <div className="card">
+          <h3>
+            <ShieldAlert size={15} /> Veri Silme — Tamamlanamadı
+          </h3>
+          <p className="muted">
+            Bazı servisler silme işlemini tamamlayamadı; silinen veriler geri gelmez. Yeniden deneyebilirsiniz.
+          </p>
+          <div className="card-actions">
+            <button type="button" className="btn btn-danger btn-small" onClick={processDeletion}>
+              <Trash2 size={14} /> Yeniden dene
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {status === "deletion_requested" && requestStatus !== "running" && requestStatus !== "failed" ? (
         <div className="card">
           <h3>
             <ShieldAlert size={15} /> Veri Silme Talebi — Bekliyor
@@ -5044,7 +5139,9 @@ const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
           <p className="muted">
             {patient.name} için silme talebi kaydı oluşturuldu
             {consentEvent ? ` (${timeAgoTr(consentEvent.timestamp)})` : ""}. Talep onaylanana kadar veriler korunur;
-            onayladığınızda mobil veriler silinir ve rıza durumu güncellenir.
+            {IS_HTTP
+              ? " onayladığınızda danışanın tüm verileri (ölçüm, plan, not, randevu, mesaj, sağlık kayıtları ve mobil hesap) silinir."
+              : " onayladığınızda mobil veriler silinir ve rıza durumu güncellenir."}
           </p>
           <div className="card-actions">
             <button type="button" className="btn btn-danger btn-small" onClick={() => setConfirmOpen(true)}>
@@ -5077,11 +5174,13 @@ const PatientPrivacyTab: React.FC<{ patient: Patient }> = ({ patient }) => {
           message={
             <>
               <p>
-                <strong>{patient.name}</strong> için mobilden gelen tüm veri kayıtları silinsin mi?
+                <strong>{patient.name}</strong>{" "}
+                {IS_HTTP ? "için tüm veriler silinsin mi?" : "için mobilden gelen tüm veri kayıtları silinsin mi?"}
               </p>
               <p className="muted">
-                Ölçüm ve plan gibi panel kayıtları etkilenmez. Bu işlem geri alınamaz ve aktivite akışına
-                “verileri KVKK talebiyle silindi” olarak işlenir.
+                {IS_HTTP
+                  ? "Ölçüm, plan, not, hatırlatma, randevu, mesaj, sağlık kayıtları ve mobil hesap tüm servislerden kalıcı olarak silinir; danışan listeden kalkar. Bu işlem geri alınamaz."
+                  : "Ölçüm ve plan gibi panel kayıtları etkilenmez. Bu işlem geri alınamaz ve aktivite akışına “verileri KVKK talebiyle silindi” olarak işlenir."}
               </p>
             </>
           }
@@ -5098,6 +5197,7 @@ const App: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const canWrite = useCanWrite();
   const tab = pathToTab(location.pathname);
   const setTab = React.useCallback(
     (next: AppTab) => navigate(next === "dashboard" ? "/" : `/${next}`),
@@ -5209,6 +5309,16 @@ const App: React.FC = () => {
       cancelled = true;
     };
   }, [setPatients]);
+
+  /** Oturum açıldıysa abonelik durumunu yükle (salt okunur bandı ve düğme kilitleri için). */
+  React.useEffect(() => {
+    if (!isAuthed) {
+      return;
+    }
+    void loadSubscription();
+    // Yalnızca oturum açma/kapanma geçişlerinde yeniden yükle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthed]);
 
   /** Sunucu önbelleği değiştiğinde ekranları yeniden çiz. */
   React.useEffect(() => {
@@ -5912,7 +6022,7 @@ const App: React.FC = () => {
             {tab === "patients" ? (
               <div className="page-head-actions">
                 <span className="badge badge-rose"><TrendingDown size={12} /> {riskCount} riskli danışan</span>
-                <button className="btn btn-primary btn-small" onClick={openAddPatient}>
+                <button className="btn btn-primary btn-small" onClick={openAddPatient} disabled={!canWrite} title={canWrite ? undefined : READONLY_TITLE}>
                   <Plus size={14} /> Yeni Danışan
                 </button>
               </div>
@@ -6173,7 +6283,11 @@ const App: React.FC = () => {
                   <strong>{patientToDelete.name}</strong> adlı danışan silinsin mi?
                 </p>
                 <p className="muted">
-                  Danışanın ölçüm geçmişi, randevuları, planı ve notları da kaldırılır. Bu işlem geri alınamaz.
+                  {IS_HTTP
+                    ? // Sunucu danışanı yalnız listeden kaldırır (deleted_at); diğer servisler patient.deleted dinlemez.
+                      // Kalıcı silme KVKK silme sagasıyla yapılır (Gizlilik & Veri sekmesi).
+                      "Danışan listeden kaldırılır. Ölçüm, randevu, plan, not ve mesaj kayıtları sunucuda saklanmaya devam eder; kalıcı silme için danışanın Gizlilik & Veri sekmesindeki KVKK silme talebini kullanın. Bu işlem panelden geri alınamaz."
+                    : "Danışanın ölçüm geçmişi, randevuları, planı ve notları da kaldırılır. Bu işlem geri alınamaz."}
                 </p>
               </>
             }

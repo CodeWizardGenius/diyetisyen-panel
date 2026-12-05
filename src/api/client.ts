@@ -27,6 +27,16 @@ export class ApiError extends Error {
 
 export const isApiError = (value: unknown): value is ApiError => value instanceof ApiError;
 
+/** 403 ABONELIK_GEREKLI alınınca paneli salt okunura çevirmek için global bildirim olayı. */
+export const ABONELIK_REQUIRED_EVENT = "nutricare:abonelik-gerekli";
+
+const notifyAbonelikGerekli = (): void => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ABONELIK_REQUIRED_EVENT));
+  }
+};
+
+const ABONELIK_GEREKLI_MESSAGE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
 const NETWORK_MESSAGE = "Sunucuya ulaşılamıyor. Bağlantınızı ve API adresini kontrol edip tekrar deneyin.";
 const SESSION_EXPIRED_MESSAGE = "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.";
 const STARTING_MESSAGE = "Sunucu başlatılıyor. Birkaç saniye sonra tekrar deneyin.";
@@ -213,6 +223,10 @@ const toApiError = (response: Response, payload: unknown): ApiError => {
   if (error?.code === "BACKEND_STARTING") {
     return new ApiError(response.status, error.code, STARTING_MESSAGE, { traceId: error.traceId });
   }
+  if (error?.code === "ABONELIK_GEREKLI") {
+    notifyAbonelikGerekli();
+    return new ApiError(response.status, error.code, ABONELIK_GEREKLI_MESSAGE, { traceId: error.traceId });
+  }
   return new ApiError(response.status, error?.code ?? `HTTP_${response.status}`, error?.message ?? "İstek tamamlanamadı.", {
     issues: error?.issues,
     traceId: error?.traceId
@@ -359,6 +373,16 @@ export const apiDelete = <T>(path: string) => request<T>(path, { method: "DELETE
 
 export const errorMessage = (error: unknown): string => {
   if (isApiError(error)) {
+    if (error.code === "ABONELIK_GEREKLI") {
+      return ABONELIK_GEREKLI_MESSAGE;
+    }
+    if (error.code === "PLAN_LIMITI") {
+      const limit = error.issues?.find((issue) => issue.field === "limit")?.message;
+      const active = error.issues?.find((issue) => issue.field === "activePatients")?.message;
+      return limit && active
+        ? `Planınızın danışan limitine ulaştınız (${active}/${limit}). Limiti artırmak için aboneliğinizi yükseltin.`
+        : "Planınızın danışan limitine ulaştınız. Limiti artırmak için aboneliğinizi yükseltin.";
+    }
     return error.message;
   }
   return error instanceof Error ? error.message : "Beklenmeyen bir hata oluştu.";

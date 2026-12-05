@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { billingApi } from "../../api/billing";
+import { ABONELIK_REQUIRED_EVENT } from "../../api/client";
 import type { SubscriptionView } from "../../api/billingTypes";
 
 /**
@@ -34,9 +35,34 @@ export async function loadSubscription(): Promise<SubscriptionView | null> {
   }
 }
 
+/** Abonelik durumu henüz yüklenmediyse kullanılan salt okunur yedeği. */
+const READONLY_STUB: SubscriptionView = {
+  plan: "profesyonel",
+  planName: "Profesyonel",
+  period: "aylik",
+  status: "sona_erdi",
+  access: "salt_okunur",
+  trialEndsAt: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+  pendingPlan: null,
+  pendingPeriod: null,
+  graceEndsAt: null,
+  usage: { activePatients: null, limit: null }
+};
+
 /** 403 ABONELIK_GEREKLI alındığında yerel durumu hemen salt okunura çevirir. */
 export function markReadOnly(): void {
-  if (state.data) emit({ data: { ...state.data, access: "salt_okunur" } });
+  if (state.data) {
+    emit({ data: { ...state.data, access: "salt_okunur" } });
+    return;
+  }
+  emit({ data: READONLY_STUB });
+}
+
+// api/client.ts ABONELIK_GEREKLI aldığında bu olayı yayınlar; panel anında salt okunura geçer.
+if (typeof window !== "undefined") {
+  window.addEventListener(ABONELIK_REQUIRED_EVENT, () => markReadOnly());
 }
 
 export function useSubscription(): State {

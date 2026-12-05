@@ -45,6 +45,7 @@ const apiOrigin = (() => {
 
 // CSP: `connect-src` yalnızca derleme zamanındaki API kökenine izin verir; joker yok.
 // `frame-ancestors` meta ile yok sayıldığı için HTTP başlığına yazılır.
+// frame-src: yalnizca iyzico checkout sayfalari (canli + sandbox); baska alan adi eklenmez.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
@@ -53,6 +54,7 @@ const CONTENT_SECURITY_POLICY = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}`,
+  "frame-src 'self' https://checkout.iyzipay.com https://sandbox-checkout.iyzipay.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'"

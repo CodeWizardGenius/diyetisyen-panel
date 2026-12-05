@@ -3,6 +3,7 @@ import { BellRing, Moon, RotateCcw, Save, SlidersHorizontal, Zap } from "lucide-
 import type { AlertRules } from "../../types/alerts";
 import { isValidTime } from "../../types/settings";
 import { SectionCard, Toggle } from "../settings/ui";
+import { useCanWrite } from "../../features/billing/subscription";
 
 interface Props {
   rules: AlertRules;
@@ -53,6 +54,7 @@ const SliderField: React.FC<{
 };
 
 export const AlertRulesPanel: React.FC<Props> = ({ rules, onChange, onSave, onReset, isDirty }) => {
+  const canWrite = useCanWrite();
   const [start, end] = rules.quietHoursRange;
   const quietError =
     rules.quietHoursEnabled && (!isValidTime(start) || !isValidTime(end))
@@ -264,7 +266,7 @@ export const AlertRulesPanel: React.FC<Props> = ({ rules, onChange, onSave, onRe
           <button type="button" className="btn btn-outline btn-small" onClick={onReset}>
             <RotateCcw size={14} /> Varsayılanlara Sıfırla
           </button>
-          <button type="button" className="btn btn-primary btn-small" onClick={onSave} disabled={!isDirty}>
+          <button type="button" className="btn btn-primary btn-small" onClick={onSave} disabled={!isDirty || !canWrite}>
             <Save size={14} /> Değişiklikleri Kaydet
           </button>
         </div>

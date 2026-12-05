@@ -19,6 +19,8 @@ import { DEMO_PATIENTS, DEMO_STATS } from "../../data/demo";
 import { LEGAL_LINKS, SUPPORT_EMAIL } from "./LegalPages";
 import { classNames } from "../settings/classNames";
 import { IS_HTTP } from "../../api/config";
+import { billingApi, formatKurus } from "../../api/billing";
+import type { BillingPlanOption } from "../../api/billingTypes";
 
 interface Props {
   /** Ana çağrı butonu: giriş yapılmamışsa giriş ekranına, yapılmışsa panele götürür. */
@@ -65,6 +67,40 @@ const STEPS: Array<{ icon: React.ReactNode; title: string; text: string }> = [
   { icon: <Activity size={18} />, title: "Uyumu izleyin", text: "Öğün çizelgesi, ölçümler ve uyarılarla süreci takip edin." }
 ];
 
+/** SSS metinleri, index.html'deki FAQPage şemasıyla birebir aynıdır. */
+const FAQS: Array<{ question: string; answer: string }> = [
+  {
+    question: "Kurulum gerekir mi?",
+    answer: "Kurulum gerekmez; tarayıcıdan açıp hemen kullanmaya başlayabilirsiniz."
+  },
+  {
+    question: "NutriCare ne işe yarar?",
+    answer: "Danışan takibi, diyet planı ve randevular tek panelde."
+  },
+  {
+    question: "Panelde hangi özellikler var?",
+    answer:
+      "Danışan ve uyum takibi; Ölçüm ve VKİ grafikleri; BMR ve diyet planlayıcı; Randevu takvimi; Uyarı ve risk merkezi; Yedekleme ve oturum güvenliği."
+  },
+  {
+    question: "Demo sürümde veriler nereye kaydediliyor?",
+    answer: "Demo sürümde veriler sunucuya gönderilmez, yalnızca bu tarayıcıda saklanır."
+  },
+  {
+    question: "Paylaşımlı bilgisayarda oturumu nasıl kapatırım?",
+    answer: "\"Paylaşımlı bilgisayardan çık\" seçeneğiyle oturumu kapatın."
+  },
+  {
+    question: "Destek için kime yazabilirim?",
+    answer: "destek@diyetisyen-panel.com.tr"
+  },
+  {
+    question: "Nasıl başlarım?",
+    answer:
+      "1) Danışanı ekleyin — Ad, plan ve tarihleri girin; ilk ölçümü kaydedin. 2) Planı hazırlayın — Hedef kaloriyi hesaplayın, öğünleri düzenleyin ve PDF olarak paylaşın. 3) Uyumu izleyin — Öğün çizelgesi, ölçümler ve uyarılarla süreci takip edin."
+  }
+];
+
 /** Giriş yapılmamış ziyaretçilere gösterilen ürün tanıtım sayfası. */
 export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
   // HashRouter kullanıldığı için "#bolum" bağlantıları rotayı değiştirir; kaydırma elle yapılır.
@@ -74,10 +110,25 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
   };
   const ctaLabel = isAuthed ? "Panele Dön" : "Panele Giriş";
 
+  // Fiyatlar sunucudan okunur (/acik/planlar); istek başarısız olursa bölüm hiç gösterilmez.
+  const [plans, setPlans] = React.useState<BillingPlanOption[] | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    billingApi
+      .planlar()
+      .then((list) => {
+        if (alive && Array.isArray(list) && list.length > 0) setPlans(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Doğrudan "/#ozellikler" veya "/#/ozellikler" ile gelindiğinde ilgili bölüme kaydır.
   React.useEffect(() => {
     const target = window.location.hash.replace(/^#\/?/, "");
-    if (target === "ozellikler" || target === "nasil-calisir") {
+    if (target === "ozellikler" || target === "nasil-calisir" || target === "sss" || target === "fiyatlar") {
       scrollTo(target);
     }
     // Yalnızca ilk yüklemede.
@@ -109,6 +160,8 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
           <nav className="lp-nav-links" aria-label="Tanıtım bölümleri">
             <a {...anchorProps("ozellikler")}>Özellikler</a>
             <a {...anchorProps("nasil-calisir")}>Nasıl Çalışır</a>
+            {plans ? <a {...anchorProps("fiyatlar")}>Fiyatlar</a> : null}
+            <a {...anchorProps("sss")}>SSS</a>
           </nav>
           <button type="button" className="btn btn-primary btn-small" onClick={onStart}>
             {ctaLabel}
@@ -223,6 +276,53 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
           </div>
         </section>
 
+        <section id="sss" className="lp-section">
+          <div className="lp-container">
+            <div className="lp-section-head">
+              <h2>Sık Sorulan Sorular</h2>
+            </div>
+            <div className="lp-faq">
+              {FAQS.map((faq) => (
+                <article key={faq.question} className="lp-faq-item">
+                  <h3>{faq.question}</h3>
+                  <p>{faq.answer}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {plans ? (
+          <section id="fiyatlar" className="lp-section lp-section-alt">
+            <div className="lp-container">
+              <div className="lp-section-head">
+                <h2>Fiyatlar</h2>
+                <p>Planınızı seçin; deneme süresi içinde tüm özellikleri kullanın.</p>
+              </div>
+              <div className="lp-price-grid">
+                {plans.map((plan) => (
+                  <article key={plan.code} className="lp-price-card">
+                    <h3>{plan.name}</h3>
+                    <p className="lp-price-amount">
+                      {formatKurus(plan.monthlyPriceKurus)}
+                      <small>/ ay</small>
+                    </p>
+                    <p className="lp-price-meta">
+                      Yıllık ödemede {formatKurus(plan.yearlyPriceKurus)}
+                    </p>
+                    <p className="lp-price-meta">
+                      {plan.patientLimit === null ? "Sınırsız danışan" : `${plan.patientLimit} danışana kadar`}
+                    </p>
+                    <button type="button" className="btn btn-primary" onClick={onStart}>
+                      {ctaLabel}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         <section className="lp-section">
           <div className="lp-container">
             <div className="lp-cta">
@@ -244,7 +344,7 @@ export const LandingPage: React.FC<Props> = ({ onStart, isAuthed }) => {
 
       <footer className="lp-footer">
         <div className="lp-container legal-footer">
-          <p>© {new Date().getFullYear()} NutriCare · Diyetisyen Paneli</p>
+          <p>{`© ${new Date().getFullYear()} NutriCare · Diyetisyen Paneli`}</p>
           <nav className="legal-footer-links" aria-label="Yasal bağlantılar">
             {LEGAL_LINKS.map((link) => (
               <a key={link.slug} href={`/${link.slug}/`}>
