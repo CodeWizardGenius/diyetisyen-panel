@@ -5241,6 +5241,9 @@ const App: React.FC = () => {
   // Render aşaması güncellemesi: sessionChecking false'a düştüğü anda splash hâlâ ağaçtayken
   // is-closing uygulanır; böylece araya "boş kare" girmez ve sönme animasyonu görünür.
   if (!sessionChecking && everCheckedRef.current && !splashClosing) {
+    // Kapanış yalnız bir kez başlasın: bayrak sıfırlanmazsa 200 ms sonra splashClosing false
+    // olunca bu blok yeniden çalışır ve splash sonsuza dek kapanıp açılır (sayfa hiç çizilmez).
+    everCheckedRef.current = false;
     setSplashClosing(true);
   }
   React.useEffect(() => {
