@@ -51,6 +51,8 @@ export type BillingProfile = {
   phone: string;
   address: string;
   city: string;
+  /** Eski kayıtlarda boş olabilir. */
+  district: string | null;
   country: string;
 };
 
@@ -65,4 +67,5 @@ export type BillingProfileDraft = {
   phone: string;
   address: string;
   city: string;
+  district: string;
 };

@@ -132,6 +132,7 @@ export const billingApi = {
         phone: draft.phone,
         address: draft.address,
         city: draft.city,
+        district: draft.district,
         country: "TR"
       };
       writeMock(s);

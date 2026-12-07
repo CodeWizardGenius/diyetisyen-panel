@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CreditCard } from "lucide-react";
 import { billingApi, formatKurus, isPlanLimitError, isReadOnlyError, TERMS_VERSION } from "../../../api/billing";
 import type {
@@ -11,6 +11,7 @@ import type {
 } from "../../../api/billingTypes";
 import { errorMessage } from "../../../api";
 import { daysUntil, loadSubscription, markReadOnly, useCanWrite, useSubscription } from "../../../features/billing/subscription";
+import { matchOption, useIller } from "../../../features/billing/turkiyeKonum";
 import { SectionCard, Field } from "../ui";
 import { classNames } from "../classNames";
 
@@ -42,6 +43,30 @@ export const SubscriptionPanel: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [paymentResult] = useState(readPaymentResult);
+  const iller = useIller();
+  const [billKind, setBillKind] = useState<"bireysel" | "kurumsal">("bireysel");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [taxOffice, setTaxOffice] = useState("");
+
+  const selectedIl = useMemo(() => iller?.find((il) => il.ad === city) ?? null, [iller, city]);
+
+  // Kayıtlı profil ve il listesi geldiğinde seçimleri listedeki yazımla doldur.
+  useEffect(() => {
+    if (!profile) return;
+    setBillKind(profile.kind);
+    if (!iller) return;
+    const il = iller.find((item) => item.ad === matchOption(iller.map((x) => x.ad), profile.city));
+    setCity(il?.ad ?? "");
+    setDistrict(il ? matchOption(il.ilceler, profile.district) : "");
+    setTaxOffice(il ? matchOption(il.vergiDaireleri, profile.taxOffice) : "");
+  }, [profile, iller]);
+
+  const changeCity = (value: string) => {
+    setCity(value);
+    setDistrict("");
+    setTaxOffice("");
+  };
 
   const refresh = async () => {
     const [sub, plan, pays, prof] = await Promise.all([
@@ -117,18 +142,22 @@ export const SubscriptionPanel: React.FC = () => {
   const saveProfile = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const kind = (form.get("kind") as "bireysel" | "kurumsal") ?? "bireysel";
+    if (!city || !district || (billKind === "kurumsal" && !taxOffice)) {
+      setNotice({ kind: "error", text: "Şehir, ilçe ve (kurumsal için) vergi dairesini listeden seçin." });
+      return;
+    }
     const draft = {
-      kind,
+      kind: billKind,
       fullName: String(form.get("fullName") ?? ""),
       companyName: String(form.get("companyName") ?? "") || undefined,
-      taxOffice: String(form.get("taxOffice") ?? "") || undefined,
+      taxOffice: billKind === "kurumsal" ? taxOffice : undefined,
       taxNo: String(form.get("taxNo") ?? "") || undefined,
       identityNo: String(form.get("identityNo") ?? "") || undefined,
       email: String(form.get("email") ?? ""),
       phone: String(form.get("phone") ?? ""),
       address: String(form.get("address") ?? ""),
-      city: String(form.get("city") ?? "")
+      city,
+      district
     };
     void run(() => billingApi.faturaKaydet(draft), "Fatura bilgileri kaydedildi.");
   };
@@ -229,7 +258,13 @@ export const SubscriptionPanel: React.FC = () => {
       <SectionCard title="Fatura bilgileri" description="Ödeme ve fatura için gereklidir. Fatura elle kesilir.">
         <form className="settings-form" onSubmit={saveProfile}>
           <Field label="Fatura tipi" htmlFor="bill-kind">
-            <select id="bill-kind" name="kind" className="input" defaultValue={profile?.kind ?? "bireysel"}>
+            <select
+              id="bill-kind"
+              name="kind"
+              className="input"
+              value={billKind}
+              onChange={(event) => setBillKind(event.target.value as "bireysel" | "kurumsal")}
+            >
               <option value="bireysel">Bireysel</option>
               <option value="kurumsal">Kurumsal</option>
             </select>
@@ -242,9 +277,6 @@ export const SubscriptionPanel: React.FC = () => {
           </Field>
           <Field label="Firma adı (kurumsal)" htmlFor="bill-company">
             <input id="bill-company" name="companyName" className="input" defaultValue={profile?.companyName ?? ""} />
-          </Field>
-          <Field label="Vergi dairesi" htmlFor="bill-tax-office">
-            <input id="bill-tax-office" name="taxOffice" className="input" defaultValue={profile?.taxOffice ?? ""} />
           </Field>
           <Field label="VKN (kurumsal)" htmlFor="bill-vkn" hint={profile?.taxNoMasked ? `Kayıtlı: ${profile.taxNoMasked}` : "10 haneli"}>
             <input id="bill-vkn" name="taxNo" className="input" inputMode="numeric" maxLength={10} />
@@ -259,8 +291,51 @@ export const SubscriptionPanel: React.FC = () => {
             <input id="bill-address" name="address" className="input" defaultValue={profile?.address ?? ""} required />
           </Field>
           <Field label="Şehir" htmlFor="bill-city">
-            <input id="bill-city" name="city" className="input" defaultValue={profile?.city ?? ""} required />
+            <select id="bill-city" className="input" value={city} onChange={(event) => changeCity(event.target.value)} disabled={!iller} required>
+              <option value="">{iller ? "Şehir seçin" : "Yükleniyor…"}</option>
+              {iller?.map((il) => (
+                <option key={il.plaka} value={il.ad}>
+                  {il.ad}
+                </option>
+              ))}
+            </select>
           </Field>
+          <Field label="İlçe" htmlFor="bill-district">
+            <select
+              id="bill-district"
+              className="input"
+              value={district}
+              onChange={(event) => setDistrict(event.target.value)}
+              disabled={!selectedIl}
+              required
+            >
+              <option value="">{selectedIl ? "İlçe seçin" : "Önce şehir seçin"}</option>
+              {selectedIl?.ilceler.map((ilce) => (
+                <option key={ilce} value={ilce}>
+                  {ilce}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {billKind === "kurumsal" ? (
+            <Field label="Vergi dairesi" htmlFor="bill-tax-office" hint="Seçili şehirdeki vergi daireleri">
+              <select
+                id="bill-tax-office"
+                className="input"
+                value={taxOffice}
+                onChange={(event) => setTaxOffice(event.target.value)}
+                disabled={!selectedIl}
+                required
+              >
+                <option value="">{selectedIl ? "Vergi dairesi seçin" : "Önce şehir seçin"}</option>
+                {selectedIl?.vergiDaireleri.map((vd) => (
+                  <option key={vd} value={vd}>
+                    {vd}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
           <button type="submit" className="btn btn-outline btn-small" disabled={busy}>
             Fatura bilgilerini kaydet
           </button>
