@@ -9,7 +9,7 @@ import type {
   PlanCode,
   SubscriptionView
 } from "../../../api/billingTypes";
-import { errorMessage } from "../../../api";
+import { errorMessage, isApiError } from "../../../api";
 import { daysUntil, loadSubscription, markReadOnly, useCanWrite, useSubscription } from "../../../features/billing/subscription";
 import { matchOption, useIller } from "../../../features/billing/turkiyeKonum";
 import { SectionCard, Field } from "../ui";
@@ -22,6 +22,20 @@ const STATUS_LABEL: Record<SubscriptionView["status"], string> = {
   iptal_edildi: "İptal edildi (dönem sonunda sona erer)",
   sona_erdi: "Sona erdi"
 };
+
+/** Sunucu doğrulama hatalarında alanın altında mesaj gösterilen fatura alanları. */
+const PROFILE_FIELDS = new Set([
+  "fullName",
+  "identityNo",
+  "companyName",
+  "taxNo",
+  "email",
+  "phone",
+  "address",
+  "city",
+  "district",
+  "taxOffice"
+]);
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "-";
@@ -48,6 +62,10 @@ export const SubscriptionPanel: React.FC = () => {
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [taxOffice, setTaxOffice] = useState("");
+  /** Fatura formu sonucu formun hemen altında gösterilir (sayfa başındaki bildirim görünmüyordu). */
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileStatus, setProfileStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const selectedIl = useMemo(() => iller?.find((il) => il.ad === city) ?? null, [iller, city]);
 
@@ -142,8 +160,13 @@ export const SubscriptionPanel: React.FC = () => {
   const saveProfile = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (!city || !district || (billKind === "kurumsal" && !taxOffice)) {
-      setNotice({ kind: "error", text: "Şehir, ilçe ve (kurumsal için) vergi dairesini listeden seçin." });
+    const missing: Record<string, string> = {};
+    if (!city) missing.city = "Şehir seçin.";
+    if (!district) missing.district = "İlçe seçin.";
+    if (billKind === "kurumsal" && !taxOffice) missing.taxOffice = "Vergi dairesi seçin.";
+    if (Object.keys(missing).length > 0) {
+      setFieldErrors(missing);
+      setProfileStatus({ kind: "error", text: "Kaydedilmedi: işaretli alanları doldurun." });
       return;
     }
     const draft = {
@@ -159,7 +182,32 @@ export const SubscriptionPanel: React.FC = () => {
       city,
       district
     };
-    void run(() => billingApi.faturaKaydet(draft), "Fatura bilgileri kaydedildi.");
+    setProfileSaving(true);
+    setProfileStatus(null);
+    setFieldErrors({});
+    billingApi
+      .faturaKaydet(draft)
+      .then(async () => {
+        const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        setProfileStatus({ kind: "ok", text: `Fatura bilgileri kaydedildi (${time}).` });
+        setProfile(await billingApi.faturaBilgileri());
+      })
+      .catch((error: unknown) => {
+        if (isReadOnlyError(error)) markReadOnly();
+        const issues: Record<string, string> = {};
+        const other: string[] = [];
+        if (isApiError(error)) {
+          for (const issue of error.issues ?? []) {
+            if (issue.field && PROFILE_FIELDS.has(issue.field)) issues[issue.field] = issue.message;
+            else other.push(issue.message);
+          }
+        }
+        setFieldErrors(issues);
+        const detail =
+          other.length > 0 ? other.join(" ") : Object.keys(issues).length > 0 ? "işaretli alanları düzeltin." : errorMessage(error);
+        setProfileStatus({ kind: "error", text: `Kaydedilmedi: ${detail}` });
+      })
+      .finally(() => setProfileSaving(false));
   };
 
   const limit = data?.usage.limit ?? null;
@@ -269,28 +317,38 @@ export const SubscriptionPanel: React.FC = () => {
               <option value="kurumsal">Kurumsal</option>
             </select>
           </Field>
-          <Field label="Ad soyad" htmlFor="bill-name">
+          <Field label="Ad soyad" htmlFor="bill-name" error={fieldErrors.fullName}>
             <input id="bill-name" name="fullName" className="input" defaultValue={profile?.fullName ?? ""} required />
           </Field>
-          <Field label="TCKN (bireysel)" htmlFor="bill-tckn" hint={profile?.identityNoMasked ? `Kayıtlı: ${profile.identityNoMasked}` : "11 haneli"}>
+          <Field
+            label="TCKN (bireysel)"
+            htmlFor="bill-tckn"
+            error={fieldErrors.identityNo}
+            hint={profile?.identityNoMasked ? `Kayıtlı: ${profile.identityNoMasked}. Güvenlik için gösterilmez; kaydederken yeniden girin.` : "11 haneli"}
+          >
             <input id="bill-tckn" name="identityNo" className="input" inputMode="numeric" maxLength={11} />
           </Field>
-          <Field label="Firma adı (kurumsal)" htmlFor="bill-company">
+          <Field label="Firma adı (kurumsal)" htmlFor="bill-company" error={fieldErrors.companyName}>
             <input id="bill-company" name="companyName" className="input" defaultValue={profile?.companyName ?? ""} />
           </Field>
-          <Field label="VKN (kurumsal)" htmlFor="bill-vkn" hint={profile?.taxNoMasked ? `Kayıtlı: ${profile.taxNoMasked}` : "10 haneli"}>
+          <Field
+            label="VKN (kurumsal)"
+            htmlFor="bill-vkn"
+            error={fieldErrors.taxNo}
+            hint={profile?.taxNoMasked ? `Kayıtlı: ${profile.taxNoMasked}. Güvenlik için gösterilmez; kaydederken yeniden girin.` : "10 haneli"}
+          >
             <input id="bill-vkn" name="taxNo" className="input" inputMode="numeric" maxLength={10} />
           </Field>
-          <Field label="E-posta" htmlFor="bill-email">
+          <Field label="E-posta" htmlFor="bill-email" error={fieldErrors.email}>
             <input id="bill-email" name="email" type="email" className="input" defaultValue={profile?.email ?? ""} required />
           </Field>
-          <Field label="Telefon" htmlFor="bill-phone">
+          <Field label="Telefon" htmlFor="bill-phone" error={fieldErrors.phone}>
             <input id="bill-phone" name="phone" className="input" defaultValue={profile?.phone ?? ""} required />
           </Field>
-          <Field label="Adres" htmlFor="bill-address">
+          <Field label="Adres" htmlFor="bill-address" error={fieldErrors.address}>
             <input id="bill-address" name="address" className="input" defaultValue={profile?.address ?? ""} required />
           </Field>
-          <Field label="Şehir" htmlFor="bill-city">
+          <Field label="Şehir" htmlFor="bill-city" error={fieldErrors.city}>
             <select id="bill-city" className="input" value={city} onChange={(event) => changeCity(event.target.value)} disabled={!iller} required>
               <option value="">{iller ? "Şehir seçin" : "Yükleniyor…"}</option>
               {iller?.map((il) => (
@@ -300,7 +358,7 @@ export const SubscriptionPanel: React.FC = () => {
               ))}
             </select>
           </Field>
-          <Field label="İlçe" htmlFor="bill-district">
+          <Field label="İlçe" htmlFor="bill-district" error={fieldErrors.district}>
             <select
               id="bill-district"
               className="input"
@@ -318,7 +376,7 @@ export const SubscriptionPanel: React.FC = () => {
             </select>
           </Field>
           {billKind === "kurumsal" ? (
-            <Field label="Vergi dairesi" htmlFor="bill-tax-office" hint="Seçili şehirdeki vergi daireleri">
+            <Field label="Vergi dairesi" htmlFor="bill-tax-office" hint="Seçili şehirdeki vergi daireleri" error={fieldErrors.taxOffice}>
               <select
                 id="bill-tax-office"
                 className="input"
@@ -336,9 +394,19 @@ export const SubscriptionPanel: React.FC = () => {
               </select>
             </Field>
           ) : null}
-          <button type="submit" className="btn btn-outline btn-small" disabled={busy}>
-            Fatura bilgilerini kaydet
-          </button>
+          <div className="settings-field-row">
+            <button type="submit" className="btn btn-primary btn-small" disabled={busy || profileSaving}>
+              {profileSaving ? "Kaydediliyor…" : "Fatura bilgilerini kaydet"}
+            </button>
+          </div>
+          {profileStatus ? (
+            <div
+              className={classNames("toast", profileStatus.kind === "error" && "toast-error")}
+              role={profileStatus.kind === "error" ? "alert" : "status"}
+            >
+              {profileStatus.text}
+            </div>
+          ) : null}
         </form>
       </SectionCard>
 
