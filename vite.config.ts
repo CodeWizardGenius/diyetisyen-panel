@@ -44,7 +44,9 @@ const apiOrigin = (() => {
 })();
 
 // CSP: `connect-src` yalnızca derleme zamanındaki API kökenine izin verir; joker yok.
-// `frame-ancestors` meta ile yok sayıldığı için HTTP başlığına yazılır.
+// `frame-ancestors` meta etiketi içinde tarayıcılar tarafından yok sayılır, bu yüzden yalnız
+// HTTP başlığına yazılır (_headers). GitHub Pages _headers'ı uygulamadığı için orada
+// asıl koruma public/framebust.js'dir.
 // frame-src: yalnizca iyzico checkout sayfalari (canli + sandbox); baska alan adi eklenmez.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
