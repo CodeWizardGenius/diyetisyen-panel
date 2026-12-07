@@ -37,6 +37,8 @@ const notifyAbonelikGerekli = (): void => {
 };
 
 const ABONELIK_GEREKLI_MESSAGE = "Aboneliğiniz sona erdi. Veriler okunabilir; yeni kayıt için aboneliği yenileyin.";
+const ODEME_YAPILANDIRILMADI_MESSAGE =
+  "Bu plan için ödeme henüz yapılandırılmadı. Lütfen destek ile iletişime geçin.";
 const NETWORK_MESSAGE = "Sunucuya ulaşılamıyor. Bağlantınızı ve API adresini kontrol edip tekrar deneyin.";
 const SESSION_EXPIRED_MESSAGE = "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.";
 const STARTING_MESSAGE = "Sunucu başlatılıyor. Birkaç saniye sonra tekrar deneyin.";
@@ -375,6 +377,9 @@ export const errorMessage = (error: unknown): string => {
   if (isApiError(error)) {
     if (error.code === "ABONELIK_GEREKLI") {
       return ABONELIK_GEREKLI_MESSAGE;
+    }
+    if (error.code === "ODEME_YAPILANDIRILMADI") {
+      return ODEME_YAPILANDIRILMADI_MESSAGE;
     }
     if (error.code === "PLAN_LIMITI") {
       const limit = error.issues?.find((issue) => issue.field === "limit")?.message;
