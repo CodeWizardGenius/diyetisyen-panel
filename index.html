@@ -121,10 +121,12 @@
     <!--
       CSP meta etiketi BUILD sırasında vite.config.ts (injectCspMeta) tarafından eklenir;
       dev sunucusu React Fast Refresh için inline script kullandığından statik meta dev'i bozar.
-      `frame-ancestors` meta ile yok sayıldığı için meta'da yoktur; HTTP başlığı gerektiren
-      tüm güvenlik başlıkları public/_headers içindedir (GitHub Pages _headers'ı yok sayar;
-      Netlify/Cloudflare Pages otomatik uygular).
+      `frame-ancestors` meta içinde tarayıcılar tarafından yok sayılır; _headers desteği olan
+      hostlarda HTTP başlığına yazılır (public/_headers). GitHub Pages _headers'ı yok saydığı
+      için istemci tarafı çerçeve kırma scripts/framebust.js yüklenir.
     -->
+    <!-- Çerçeveleme koruması (clickjacking): üst pencere kontrolü, uygulamadan önce çalışır. -->
+    <script src="/framebust.js"></script>
     <!-- Tema, React'ten önce harici dosyadan uygulanır (inline script CSP'ye takılmaz). -->
     <script src="/theme-init.js"></script>
   </head>
