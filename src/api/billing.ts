@@ -1,10 +1,11 @@
-import { apiGet, apiPost, apiPut, ApiError } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut, ApiError } from "./client";
 import { IS_HTTP } from "./config";
 import type {
   BillingPeriod,
+  BillingAddress,
+  BillingAddressDraft,
   BillingPlanOption,
   BillingProfile,
-  BillingProfileDraft,
   PlanCode,
   Payment,
   SubscriptionView
@@ -36,14 +37,24 @@ type MockState = {
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   pendingPlan: PlanCode | null;
-  profile: BillingProfile | null;
+  /** Eski demo kayıtları: okununca adres defterine taşınır. */
+  profile?: BillingProfile | null;
+  addresses?: BillingAddress[];
   payments: Payment[];
 };
 
 const readMock = (): MockState => {
   try {
     const raw = window.localStorage.getItem(MOCK_KEY);
-    if (raw) return JSON.parse(raw) as MockState;
+    if (raw) {
+      const state = JSON.parse(raw) as MockState;
+      if (!state.addresses) {
+        state.addresses = state.profile
+          ? [{ ...state.profile, id: "mock-1", title: "Fatura adresi", isDefault: true }]
+          : [];
+      }
+      return state;
+    }
   } catch {
     /* bozuk kayıt: yenisiyle devam */
   }
@@ -55,7 +66,7 @@ const readMock = (): MockState => {
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     pendingPlan: null,
-    profile: null,
+    addresses: [],
     payments: []
   };
   writeMock(fresh);
@@ -99,6 +110,29 @@ const mockPlans = (): BillingPlanOption[] =>
     yearlyPriceKurus: PRICES[code].yillik
   }));
 
+const sortAddresses = (list: BillingAddress[]): BillingAddress[] =>
+  [...list].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+
+/** Demo: taslaktan maskeli adres kaydı; boş TCKN/VKN güncellemede kayıtlı değeri korur (backend ile aynı). */
+const mockAddress = (draft: BillingAddressDraft, existing: BillingAddress | null): Omit<BillingAddress, "id" | "isDefault"> => {
+  const sameKind = existing?.kind === draft.kind;
+  return {
+    title: draft.title?.trim() || existing?.title || "Fatura adresi",
+    kind: draft.kind,
+    fullName: draft.fullName,
+    companyName: draft.companyName ?? null,
+    taxOffice: draft.kind === "kurumsal" ? draft.taxOffice ?? null : null,
+    taxNoMasked: draft.taxNo ? `******${draft.taxNo.slice(-4)}` : sameKind ? existing?.taxNoMasked ?? null : null,
+    identityNoMasked: draft.identityNo ? `*******${draft.identityNo.slice(-4)}` : sameKind ? existing?.identityNoMasked ?? null : null,
+    email: draft.email,
+    phone: draft.phone,
+    address: draft.address,
+    city: draft.city,
+    district: draft.district,
+    country: "TR"
+  };
+};
+
 const delay = <T,>(value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), 120));
 
 export const billingApi = {
@@ -114,31 +148,56 @@ export const billingApi = {
     if (!IS_HTTP) return delay(readMock().payments);
     return apiGet<Payment[]>("/panel/abonelik/odemeler");
   },
-  faturaBilgileri(): Promise<BillingProfile | null> {
-    if (!IS_HTTP) return delay(readMock().profile);
-    return apiGet<BillingProfile | null>("/panel/abonelik/fatura-bilgileri");
+  faturaAdresleri(): Promise<BillingAddress[]> {
+    if (!IS_HTTP) return delay(sortAddresses(readMock().addresses ?? []));
+    return apiGet<BillingAddress[]>("/panel/abonelik/fatura-adresleri");
   },
-  async faturaKaydet(draft: BillingProfileDraft): Promise<void> {
+  async faturaAdresiEkle(draft: BillingAddressDraft, makeDefault: boolean): Promise<BillingAddress> {
     if (!IS_HTTP) {
       const s = readMock();
-      s.profile = {
-        kind: draft.kind,
-        fullName: draft.fullName,
-        companyName: draft.companyName ?? null,
-        taxOffice: draft.taxOffice ?? null,
-        taxNoMasked: draft.taxNo ? `******${draft.taxNo.slice(-4)}` : null,
-        identityNoMasked: draft.identityNo ? `*******${draft.identityNo.slice(-4)}` : null,
-        email: draft.email,
-        phone: draft.phone,
-        address: draft.address,
-        city: draft.city,
-        district: draft.district,
-        country: "TR"
-      };
+      const list = s.addresses ?? [];
+      if (list.length >= 10) throw new ApiError(409, "CAKISMA", "En fazla 10 fatura adresi kaydedilebilir.");
+      const isDefault = makeDefault || !list.some((a) => a.isDefault);
+      const created = { ...mockAddress(draft, null), id: `mock-${Date.now()}`, isDefault };
+      s.addresses = [...list.map((a) => (isDefault ? { ...a, isDefault: false } : a)), created];
+      writeMock(s);
+      return delay(created);
+    }
+    return apiPost<BillingAddress>("/panel/abonelik/fatura-adresleri", { ...draft, makeDefault });
+  },
+  async faturaAdresiGuncelle(id: string, draft: BillingAddressDraft): Promise<BillingAddress> {
+    if (!IS_HTTP) {
+      const s = readMock();
+      const existing = (s.addresses ?? []).find((a) => a.id === id);
+      if (!existing) throw new ApiError(404, "BULUNAMADI", "Fatura adresi bulunamadı.");
+      const updated = { ...mockAddress(draft, existing), id, isDefault: existing.isDefault };
+      s.addresses = (s.addresses ?? []).map((a) => (a.id === id ? updated : a));
+      writeMock(s);
+      return delay(updated);
+    }
+    return apiPut<BillingAddress>(`/panel/abonelik/fatura-adresleri/${encodeURIComponent(id)}`, draft);
+  },
+  async faturaAdresiSil(id: string): Promise<void> {
+    if (!IS_HTTP) {
+      const s = readMock();
+      const list = s.addresses ?? [];
+      const removed = list.find((a) => a.id === id);
+      let rest = list.filter((a) => a.id !== id);
+      if (removed?.isDefault && rest.length > 0) rest = rest.map((a, i) => ({ ...a, isDefault: i === rest.length - 1 }));
+      s.addresses = rest;
       writeMock(s);
       return delay(undefined);
     }
-    await apiPut("/panel/abonelik/fatura-bilgileri", draft);
+    await apiDelete(`/panel/abonelik/fatura-adresleri/${encodeURIComponent(id)}`);
+  },
+  async faturaAdresiVarsayilan(id: string): Promise<void> {
+    if (!IS_HTTP) {
+      const s = readMock();
+      s.addresses = (s.addresses ?? []).map((a) => ({ ...a, isDefault: a.id === id }));
+      writeMock(s);
+      return delay(undefined);
+    }
+    await apiPost(`/panel/abonelik/fatura-adresleri/${encodeURIComponent(id)}/varsayilan`);
   },
   /** http: ödeme sayfası adresi döner ve yönlendirme gerekir; mock: doğrudan aktive eder. */
   async odemeBaslat(input: { planCode: PlanCode; period: BillingPeriod }): Promise<{ paymentPageUrl: string | null }> {

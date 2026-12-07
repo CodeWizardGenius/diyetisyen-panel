@@ -2189,7 +2189,12 @@ td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--slate-100); }
 /* Fatura bilgileri özet kartı (kayıtlı profil; düzenleme formu "Düzenle" ile açılır) */
 .billing-summary { border: 1px solid var(--slate-200, #e2e8f0); border-radius: 12px; padding: 14px 16px; }
 .billing-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.billing-summary-head .btn { display: inline-flex; align-items: center; gap: 6px; }
+.billing-summary-default { border-color: var(--emerald-soft); box-shadow: 0 0 0 1px var(--emerald-soft) inset; }
+.billing-summary-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.billing-summary-actions .btn, .address-add { display: inline-flex; align-items: center; gap: 6px; }
+.address-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.address-form { margin-top: 12px; border-top: 1px solid var(--slate-200); padding-top: 12px; }
+.address-form-title { margin: 0 0 8px; font-size: 0.95rem; }
 .billing-summary-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 0.9rem; }
 .billing-summary-list dt { color: var(--slate-500); }
 .billing-summary-list dd { margin: 0; overflow-wrap: anywhere; }
