@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CreditCard } from "lucide-react";
+import { CreditCard, Pencil } from "lucide-react";
 import { billingApi, formatKurus, isPlanLimitError, isReadOnlyError, TERMS_VERSION } from "../../../api/billing";
 import type {
   BillingPeriod,
@@ -53,6 +53,9 @@ export const SubscriptionPanel: React.FC = () => {
   const [plans, setPlans] = useState<BillingPlanOption[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [profile, setProfile] = useState<BillingProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  /** Kayıtlı profil varsa özet kartı gösterilir; form yalnızca "Düzenle" ile açılır. */
+  const [editingProfile, setEditingProfile] = useState(false);
   const [period, setPeriod] = useState<BillingPeriod>("aylik");
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,16 +73,34 @@ export const SubscriptionPanel: React.FC = () => {
 
   const selectedIl = useMemo(() => iller?.find((il) => il.ad === city) ?? null, [iller, city]);
 
-  // Kayıtlı profil ve il listesi geldiğinde seçimleri listedeki yazımla doldur.
-  useEffect(() => {
-    if (!profile) return;
-    setBillKind(profile.kind);
+  /** Form seçimlerini kayıtlı profile (listedeki yazımla eşleyerek) döndürür. */
+  const applyProfileSelections = (source: BillingProfile | null) => {
+    if (!source) return;
+    setBillKind(source.kind);
     if (!iller) return;
-    const il = iller.find((item) => item.ad === matchOption(iller.map((x) => x.ad), profile.city));
+    const il = iller.find((item) => item.ad === matchOption(iller.map((x) => x.ad), source.city));
     setCity(il?.ad ?? "");
-    setDistrict(il ? matchOption(il.ilceler, profile.district) : "");
-    setTaxOffice(il ? matchOption(il.vergiDaireleri, profile.taxOffice) : "");
+    setDistrict(il ? matchOption(il.ilceler, source.district) : "");
+    setTaxOffice(il ? matchOption(il.vergiDaireleri, source.taxOffice) : "");
+  };
+
+  // Kayıtlı profil ve il listesi geldiğinde seçimleri doldur.
+  useEffect(() => {
+    applyProfileSelections(profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, iller]);
+
+  const startEditProfile = () => {
+    applyProfileSelections(profile);
+    setFieldErrors({});
+    setEditingProfile(true);
+  };
+
+  const cancelEditProfile = () => {
+    applyProfileSelections(profile);
+    setFieldErrors({});
+    setEditingProfile(false);
+  };
 
   const changeCity = (value: string) => {
     setCity(value);
@@ -97,6 +118,7 @@ export const SubscriptionPanel: React.FC = () => {
     setPlans(plan);
     setPayments(pays);
     setProfile(prof);
+    setProfileLoaded(true);
     if (sub) setPeriod(sub.period);
   };
 
@@ -191,6 +213,7 @@ export const SubscriptionPanel: React.FC = () => {
         const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
         showToast(`Fatura bilgileri kaydedildi (${time}).`, "success");
         setProfile(await billingApi.faturaBilgileri());
+        setEditingProfile(false);
       })
       .catch((error: unknown) => {
         if (isReadOnlyError(error)) markReadOnly();
@@ -304,6 +327,51 @@ export const SubscriptionPanel: React.FC = () => {
       </SectionCard>
 
       <SectionCard title="Fatura bilgileri" description="Ödeme ve fatura için gereklidir. Fatura elle kesilir.">
+        {!profileLoaded ? (
+          <p className="muted">Fatura bilgileri yükleniyor…</p>
+        ) : profile && !editingProfile ? (
+          <div className="billing-summary">
+            <div className="billing-summary-head">
+              <div>
+                <strong>{profile.kind === "kurumsal" ? profile.companyName ?? profile.fullName : profile.fullName}</strong>{" "}
+                <span className="badge badge-slate">{profile.kind === "kurumsal" ? "Kurumsal" : "Bireysel"}</span>
+              </div>
+              <button type="button" className="btn btn-outline btn-small" onClick={startEditProfile} disabled={busy}>
+                <Pencil size={14} /> Düzenle
+              </button>
+            </div>
+            <dl className="billing-summary-list">
+              {profile.kind === "kurumsal" ? (
+                <>
+                  <dt>Yetkili</dt>
+                  <dd>{profile.fullName}</dd>
+                  <dt>Vergi dairesi / VKN</dt>
+                  <dd>
+                    {profile.taxOffice ?? "-"} / {profile.taxNoMasked ?? "-"}
+                  </dd>
+                </>
+              ) : (
+                <>
+                  <dt>TCKN</dt>
+                  <dd>{profile.identityNoMasked ?? "-"}</dd>
+                </>
+              )}
+              <dt>Adres</dt>
+              <dd>
+                {profile.address}
+                <br />
+                {[profile.district, profile.city].filter(Boolean).join(" / ")}
+              </dd>
+              <dt>E-posta</dt>
+              <dd>{profile.email}</dd>
+              <dt>Telefon</dt>
+              <dd>{profile.phone}</dd>
+            </dl>
+            {!profile.district ? (
+              <p className="field-error">İlçe bilgisi eksik. Güncellemek için "Düzenle"ye tıklayın.</p>
+            ) : null}
+          </div>
+        ) : (
         <form className="settings-form" onSubmit={saveProfile}>
           <Field label="Fatura tipi" htmlFor="bill-kind">
             <select
@@ -398,9 +466,14 @@ export const SubscriptionPanel: React.FC = () => {
             <button type="submit" className="btn btn-primary btn-small" disabled={busy || profileSaving}>
               {profileSaving ? "Kaydediliyor…" : "Fatura bilgilerini kaydet"}
             </button>
+            {profile ? (
+              <button type="button" className="btn btn-outline btn-small" onClick={cancelEditProfile} disabled={profileSaving}>
+                Vazgeç
+              </button>
+            ) : null}
           </div>
-
         </form>
+        )}
       </SectionCard>
 
       <SectionCard title="Ödeme geçmişi" description="Son 24 ödeme">
