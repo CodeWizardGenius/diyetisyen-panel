@@ -11,6 +11,7 @@ import type {
 } from "../../../api/billingTypes";
 import { errorMessage, isApiError } from "../../../api";
 import { daysUntil, loadSubscription, markReadOnly, useCanWrite, useSubscription } from "../../../features/billing/subscription";
+import { useToast } from "../../ui/toast";
 import { matchOption, useIller } from "../../../features/billing/turkiyeKonum";
 import { SectionCard, Field } from "../ui";
 import { classNames } from "../classNames";
@@ -62,9 +63,9 @@ export const SubscriptionPanel: React.FC = () => {
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [taxOffice, setTaxOffice] = useState("");
-  /** Fatura formu sonucu formun hemen altında gösterilir (sayfa başındaki bildirim görünmüyordu). */
+  /** Fatura formu sonucu açılır bildirim (popup) olarak gösterilir; sayfa başındaki bildirim formdan görünmüyordu. */
+  const { showToast } = useToast();
   const [profileSaving, setProfileSaving] = useState(false);
-  const [profileStatus, setProfileStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const selectedIl = useMemo(() => iller?.find((il) => il.ad === city) ?? null, [iller, city]);
@@ -166,7 +167,7 @@ export const SubscriptionPanel: React.FC = () => {
     if (billKind === "kurumsal" && !taxOffice) missing.taxOffice = "Vergi dairesi seçin.";
     if (Object.keys(missing).length > 0) {
       setFieldErrors(missing);
-      setProfileStatus({ kind: "error", text: "Kaydedilmedi: işaretli alanları doldurun." });
+      showToast("Kaydedilmedi: işaretli alanları doldurun.", "error");
       return;
     }
     const draft = {
@@ -183,13 +184,12 @@ export const SubscriptionPanel: React.FC = () => {
       district
     };
     setProfileSaving(true);
-    setProfileStatus(null);
     setFieldErrors({});
     billingApi
       .faturaKaydet(draft)
       .then(async () => {
         const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-        setProfileStatus({ kind: "ok", text: `Fatura bilgileri kaydedildi (${time}).` });
+        showToast(`Fatura bilgileri kaydedildi (${time}).`, "success");
         setProfile(await billingApi.faturaBilgileri());
       })
       .catch((error: unknown) => {
@@ -205,7 +205,7 @@ export const SubscriptionPanel: React.FC = () => {
         setFieldErrors(issues);
         const detail =
           other.length > 0 ? other.join(" ") : Object.keys(issues).length > 0 ? "işaretli alanları düzeltin." : errorMessage(error);
-        setProfileStatus({ kind: "error", text: `Kaydedilmedi: ${detail}` });
+        showToast(`Kaydedilmedi: ${detail}`, "error");
       })
       .finally(() => setProfileSaving(false));
   };
@@ -399,14 +399,7 @@ export const SubscriptionPanel: React.FC = () => {
               {profileSaving ? "Kaydediliyor…" : "Fatura bilgilerini kaydet"}
             </button>
           </div>
-          {profileStatus ? (
-            <div
-              className={classNames("toast", profileStatus.kind === "error" && "toast-error")}
-              role={profileStatus.kind === "error" ? "alert" : "status"}
-            >
-              {profileStatus.text}
-            </div>
-          ) : null}
+
         </form>
       </SectionCard>
 
