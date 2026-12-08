@@ -56,6 +56,13 @@ export type BillingProfile = {
   country: string;
 };
 
+/** Adres defterindeki bir fatura adresi; ödemede varsayılan (isDefault) adres kullanılır. */
+export type BillingAddress = BillingProfile & {
+  id: string;
+  title: string;
+  isDefault: boolean;
+};
+
 export type BillingProfileDraft = {
   kind: "bireysel" | "kurumsal";
   fullName: string;
@@ -69,3 +76,5 @@ export type BillingProfileDraft = {
   city: string;
   district: string;
 };
+
+export type BillingAddressDraft = BillingProfileDraft & { title?: string };
