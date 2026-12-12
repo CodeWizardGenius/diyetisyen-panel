@@ -7,6 +7,7 @@ import type {
 import { useTheme, type ThemeMode } from "../../../context/ThemeContext";
 import { Field, SectionCard } from "../ui";
 import { classNames } from "../classNames";
+import "../../../zod-config";
 import { z } from "zod";
 import type { ExportAuditLog } from "../../../schemas";
 import { useToast } from "../../ui/toast";
