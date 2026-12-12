@@ -195,6 +195,8 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                       <label className="label" htmlFor="ar-name">Ad Soyad *</label>
                       <input
                         id="ar-name"
+                        name="name"
+                        autoComplete="name"
                         className="input"
                         value={name}
                         onChange={(event) => setName(event.target.value)}
@@ -205,6 +207,8 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                       <label className="label" htmlFor="ar-phone">Telefon *</label>
                       <input
                         id="ar-phone"
+                        name="tel"
+                        autoComplete="tel"
                         className="input"
                         value={phone}
                         onChange={(event) => setPhone(event.target.value)}
@@ -218,6 +222,7 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                   <label className="label" htmlFor="ar-date">Tarih *</label>
                   <input
                     id="ar-date"
+                    name="date"
                     type="date"
                     className="input"
                     min={today}
@@ -229,6 +234,7 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                   <label className="label" htmlFor="ar-time">Saat *</label>
                   <input
                     id="ar-time"
+                    name="time"
                     type="time"
                     className="input"
                     value={time}
@@ -239,6 +245,7 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                   <label className="label" htmlFor="ar-type">Görüşme Türü *</label>
                   <select
                     id="ar-type"
+                    name="type"
                     className="input"
                     value={type}
                     onChange={(event) => setType(event.target.value)}
@@ -255,6 +262,7 @@ export const AppointmentRequestPage: React.FC<Props> = ({ patientId, token }) =>
                     <label className="label" htmlFor="ar-note">Not</label>
                     <textarea
                       id="ar-note"
+                      name="note"
                       className="input"
                       rows={3}
                       value={note}

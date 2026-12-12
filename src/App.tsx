@@ -944,7 +944,7 @@ const PatientCard: React.FC<{
       <StatusBadge status={patient.status} />
     </div>
     <div>
-      <label className="label">Plan</label>
+      <span className="label">Plan</span>
       <div className="value-strong">{patient.plan}</div>
     </div>
     <div className="patient-card-grid">
@@ -964,7 +964,7 @@ const PatientCard: React.FC<{
       </div>
     ) : null}
     <div>
-      <label className="label">Uyum</label>
+      <span className="label">Uyum</span>
       <div className="patient-card-progress">
         <Progress value={asNumber(patient.compliance)} />
         <span className="table-progress-value">{patient.compliance === null ? "—" : `%${patient.compliance}`}</span>
@@ -1312,6 +1312,8 @@ const MealGrid: React.FC<{
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
+                    id={`meal-grid-${dayIndex}-${mealIndex}`}
+                    name={`meal-grid-${dayIndex}-${mealIndex}`}
                     checked={done}
                     disabled={disabled}
                     title={disabled ? READONLY_TITLE : undefined}
@@ -1619,7 +1621,7 @@ const MeasurementEntryModal: React.FC<{
               {touched && errors.hipCm ? <p className="field-error">{errors.hipCm}</p> : null}
             </div>
             <div>
-              <label className="label">Tahmini VKİ</label>
+              <span className="label">Tahmini VKİ</span>
               <div className="bmi-preview">
                 {liveBMI > 0 ? (
                   <>
@@ -2593,27 +2595,27 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
         </div>
         <div className="calc-grid">
           <div>
-            <label className="label">Kilo (kg)</label>
-            <input type="number" min={30} max={300} className="input" value={profile.weightKg || ""} onChange={setProfileField("weightKg")} />
+            <label className="label" htmlFor="bmr-weight">Kilo (kg)</label>
+            <input id="bmr-weight" name="weightKg" type="number" min={30} max={300} className="input" value={profile.weightKg || ""} onChange={setProfileField("weightKg")} />
           </div>
           <div>
-            <label className="label">Boy (cm)</label>
-            <input type="number" min={100} max={250} className="input" value={profile.heightCm || ""} onChange={setProfileField("heightCm")} />
+            <label className="label" htmlFor="bmr-height">Boy (cm)</label>
+            <input id="bmr-height" name="heightCm" type="number" min={100} max={250} className="input" value={profile.heightCm || ""} onChange={setProfileField("heightCm")} />
           </div>
           <div>
-            <label className="label">Yaş</label>
-            <input type="number" min={10} max={100} className="input" value={profile.age || ""} onChange={setProfileField("age")} />
+            <label className="label" htmlFor="bmr-age">Yaş</label>
+            <input id="bmr-age" name="age" type="number" min={10} max={100} className="input" value={profile.age || ""} onChange={setProfileField("age")} />
           </div>
           <div>
-            <label className="label">Cinsiyet</label>
-            <select className="input" value={profile.sex} onChange={setProfileField("sex")}>
+            <label className="label" htmlFor="bmr-sex">Cinsiyet</label>
+            <select id="bmr-sex" name="sex" className="input" value={profile.sex} onChange={setProfileField("sex")}>
               <option value="kadin">Kadın</option>
               <option value="erkek">Erkek</option>
             </select>
           </div>
           <div className="calc-wide">
-            <label className="label">Aktivite</label>
-            <select className="input" value={activity} onChange={(event) => setActivity(event.target.value as ActivityLevel)}>
+            <label className="label" htmlFor="bmr-activity">Aktivite</label>
+            <select id="bmr-activity" name="activity" className="input" value={activity} onChange={(event) => setActivity(event.target.value as ActivityLevel)}>
               {(Object.keys(ACTIVITY_FACTORS) as ActivityLevel[]).map((key) => (
                 <option key={key} value={key}>
                   {ACTIVITY_FACTORS[key].label} × {ACTIVITY_FACTORS[key].factor}
@@ -2622,8 +2624,10 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
             </select>
           </div>
           <div className="calc-wide">
-            <label className="label">Hedef</label>
+            <label className="label" htmlFor="bmr-goal">Hedef</label>
             <select
+              id="bmr-goal"
+              name="goal"
               className="input"
               value={goal}
               onChange={(event) => handleGoalChange(event.target.value as WeightGoal)}
@@ -2654,16 +2658,16 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
           </div>
           <div className="macro-edit">
             <div>
-              <label className="label">Karb %</label>
-              <input type="number" min={0} max={100} className="input" value={macros.carbsPct} onChange={(event) => setMacros((prev) => ({ ...prev, carbsPct: Number(event.target.value) || 0 }))} />
+              <label className="label" htmlFor="bmr-carbs">Karb %</label>
+              <input id="bmr-carbs" name="carbsPct" type="number" min={0} max={100} className="input" value={macros.carbsPct} onChange={(event) => setMacros((prev) => ({ ...prev, carbsPct: Number(event.target.value) || 0 }))} />
             </div>
             <div>
-              <label className="label">Protein %</label>
-              <input type="number" min={0} max={100} className="input" value={macros.proteinPct} onChange={(event) => setMacros((prev) => ({ ...prev, proteinPct: Number(event.target.value) || 0 }))} />
+              <label className="label" htmlFor="bmr-protein">Protein %</label>
+              <input id="bmr-protein" name="proteinPct" type="number" min={0} max={100} className="input" value={macros.proteinPct} onChange={(event) => setMacros((prev) => ({ ...prev, proteinPct: Number(event.target.value) || 0 }))} />
             </div>
             <div>
-              <label className="label">Yağ %</label>
-              <input type="number" min={0} max={100} className="input" value={macros.fatPct} onChange={(event) => setMacros((prev) => ({ ...prev, fatPct: Number(event.target.value) || 0 }))} />
+              <label className="label" htmlFor="bmr-fat">Yağ %</label>
+              <input id="bmr-fat" name="fatPct" type="number" min={0} max={100} className="input" value={macros.fatPct} onChange={(event) => setMacros((prev) => ({ ...prev, fatPct: Number(event.target.value) || 0 }))} />
             </div>
           </div>
         </div>
@@ -2809,6 +2813,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                     </button>
                   </div>
                   <input
+                    id={`meal-${item.id}-label`}
+                    name={`meal-${item.id}-label`}
                     className="input"
                     value={item.label}
                     onChange={(event) => updateItem(item.id, { label: event.target.value })}
@@ -2816,20 +2822,20 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                   />
                   <div className="meal-macros">
                     <div>
-                      <label className="label">Kalori</label>
-                      <input type="number" min={0} max={3000} className="input" value={item.calories} onChange={(event) => updateItem(item.id, { calories: Number(event.target.value) || 0 })} />
+                      <label className="label" htmlFor={`meal-${item.id}-cal`}>Kalori</label>
+                      <input id={`meal-${item.id}-cal`} name={`meal-${item.id}-cal`} type="number" min={0} max={3000} className="input" value={item.calories} onChange={(event) => updateItem(item.id, { calories: Number(event.target.value) || 0 })} />
                     </div>
                     <div>
-                      <label className="label">Protein (g)</label>
-                      <input type="number" min={0} max={300} step="0.5" className="input" value={item.proteinG} onChange={(event) => updateItem(item.id, { proteinG: Number(event.target.value) || 0 })} />
+                      <label className="label" htmlFor={`meal-${item.id}-protein`}>Protein (g)</label>
+                      <input id={`meal-${item.id}-protein`} name={`meal-${item.id}-protein`} type="number" min={0} max={300} step="0.5" className="input" value={item.proteinG} onChange={(event) => updateItem(item.id, { proteinG: Number(event.target.value) || 0 })} />
                     </div>
                     <div>
-                      <label className="label">Karb (g)</label>
-                      <input type="number" min={0} max={500} step="0.5" className="input" value={item.carbsG} onChange={(event) => updateItem(item.id, { carbsG: Number(event.target.value) || 0 })} />
+                      <label className="label" htmlFor={`meal-${item.id}-carbs`}>Karb (g)</label>
+                      <input id={`meal-${item.id}-carbs`} name={`meal-${item.id}-carbs`} type="number" min={0} max={500} step="0.5" className="input" value={item.carbsG} onChange={(event) => updateItem(item.id, { carbsG: Number(event.target.value) || 0 })} />
                     </div>
                     <div>
-                      <label className="label">Yağ (g)</label>
-                      <input type="number" min={0} max={300} step="0.5" className="input" value={item.fatG} onChange={(event) => updateItem(item.id, { fatG: Number(event.target.value) || 0 })} />
+                      <label className="label" htmlFor={`meal-${item.id}-fat`}>Yağ (g)</label>
+                      <input id={`meal-${item.id}-fat`} name={`meal-${item.id}-fat`} type="number" min={0} max={300} step="0.5" className="input" value={item.fatG} onChange={(event) => updateItem(item.id, { fatG: Number(event.target.value) || 0 })} />
                     </div>
                   </div>
                 </li>
@@ -2838,8 +2844,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
           </div>
           <div className="editor-sidebar">
             <div>
-              <label className="label">Danışan</label>
-              <select className="input" value={patientId} onChange={(event) => setPatientId(Number(event.target.value))}>
+              <label className="label" htmlFor="plan-patient">Danışan</label>
+              <select id="plan-patient" name="patientId" className="input" value={patientId} onChange={(event) => setPatientId(Number(event.target.value))}>
                 {patients.map((patient) => (
                   <option key={patient.id} value={patient.id}>
                     {patient.name}
@@ -2848,17 +2854,19 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
               </select>
             </div>
             <div>
-              <label className="label">Diyetisyen</label>
-              <input className="input" value={dietitian} onChange={(event) => setDietitian(event.target.value)} />
+              <label className="label" htmlFor="plan-dietitian">Diyetisyen</label>
+              <input id="plan-dietitian" name="dietitian" className="input" value={dietitian} onChange={(event) => setDietitian(event.target.value)} />
             </div>
             <div>
-              <label className="label">Şablon Adı</label>
-              <input className="input" value={templateName} onChange={(event) => setTemplateName(event.target.value)} />
+              <label className="label" htmlFor="plan-template">Şablon Adı</label>
+              <input id="plan-template" name="templateName" className="input" value={templateName} onChange={(event) => setTemplateName(event.target.value)} />
             </div>
             <div>
-              <label className="label">Tekrar Kuralı</label>
+              <label className="label" htmlFor="plan-repeat">Tekrar Kuralı</label>
               <div className="editor-repeat">
                 <input
+                  id="plan-repeat"
+                  name="repeatEvery"
                   type="number"
                   className="input"
                   value={repeat.every}
@@ -2870,7 +2878,10 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
                   }
                 />
                 <select
+                  id="plan-repeat-unit"
+                  name="repeatUnit"
                   className="input"
+                  aria-label="Tekrar birimi"
                   value={repeat.unit}
                   onChange={(event) =>
                     setRepeat((prev) => ({
@@ -2886,8 +2897,8 @@ const DnDPlanEditor: React.FC<{ patients: Patient[]; onUpdatePatient: UpdatePati
               <p className="muted">Örn: 14 gün döngü ile tekrar et.</p>
             </div>
             <div>
-              <label className="label">Danışan Notları</label>
-              <textarea className="input" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+              <label className="label" htmlFor="plan-notes">Danışan Notları</label>
+              <textarea id="plan-notes" name="notes" className="input" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </div>
             <div className="card-actions">
               <button className="btn btn-primary" onClick={handlePdfExport}>
@@ -2989,6 +3000,7 @@ const LoginScreen: React.FC<{
             <label className="label" htmlFor="login-email">E-posta</label>
             <input
               id="login-email"
+              name="email"
               ref={emailRef}
               type="email"
               autoComplete="username"
@@ -3004,6 +3016,7 @@ const LoginScreen: React.FC<{
             <label className="label" htmlFor="login-password">Şifre</label>
             <input
               id="login-password"
+              name="password"
               ref={passwordRef}
               type="password"
               autoComplete="current-password"
@@ -3284,6 +3297,8 @@ const TopHeader: React.FC<{
         <div className="search">
           <Search size={16} className="search-icon" />
           <input
+            id="panel-search"
+            name="q"
             placeholder={searchPlaceholder}
             value={query}
             onChange={(event) => onQuery(event.target.value)}
@@ -4077,6 +4092,8 @@ const DrawerSummary: React.FC<{ patient: Patient }> = ({ patient }) => {
           ) : (
             <>
               <input
+                id="invite-contact"
+                name="inviteContact"
                 className="input"
                 aria-label="Danışan e-postası veya telefonu"
                 placeholder="E-posta veya telefon"
@@ -4928,9 +4945,12 @@ const DrawerNotificationsTab: React.FC<{ patient: Patient }> = ({ patient }) => 
       <div className="card">
         <h3><StickyNote size={15} /> Diyetisyen Notları</h3>
         <textarea
+          id="patient-notes"
+          name="notes"
           className="input"
           rows={4}
           maxLength={NOTE_MAX_LENGTH}
+          aria-label="Diyetisyen notları"
           placeholder={`${patient.name} için seans notu...`}
           value={notes}
           onChange={(event) => {

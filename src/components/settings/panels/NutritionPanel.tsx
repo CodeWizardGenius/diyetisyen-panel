@@ -164,6 +164,8 @@ export const NutritionPanel: React.FC<Props> = ({ draft, updateSection }) => {
           {nutrition.mealSlots.map((slot) => (
             <li key={slot.id} className="set-slot-row">
               <input
+                id={`slot-label-${slot.id}`}
+                name={`slot-label-${slot.id}`}
                 className="input"
                 value={slot.label}
                 onChange={(event) =>
@@ -176,6 +178,8 @@ export const NutritionPanel: React.FC<Props> = ({ draft, updateSection }) => {
                 aria-label="Öğün adı"
               />
               <input
+                id={`slot-time-${slot.id}`}
+                name={`slot-time-${slot.id}`}
                 type="time"
                 className="input set-time"
                 value={slot.time}

@@ -245,6 +245,8 @@ export const ActivityFeed: React.FC<Props> = ({ patients, onOpenPatient }) => {
           <summary>Demo veri üret (mobil veri simülasyonu)</summary>
           <div className="feed-sim-row">
             <select
+              id="sim-patient"
+              name="simPatient"
               className="input"
               aria-label="Simülasyon danışanı"
               value={simPatientId}
@@ -257,6 +259,8 @@ export const ActivityFeed: React.FC<Props> = ({ patients, onOpenPatient }) => {
               ))}
             </select>
             <select
+              id="sim-scenario"
+              name="simScenario"
               className="input"
               aria-label="Simülasyon senaryosu"
               value={scenario}

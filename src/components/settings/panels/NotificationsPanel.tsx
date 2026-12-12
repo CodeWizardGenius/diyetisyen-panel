@@ -30,6 +30,8 @@ export const NotificationsPanel: React.FC<Props> = ({ draft, updateSection }) =>
           {notifications.reminderSlots.map((slot) => (
             <li key={slot.id} className="set-slot-row">
               <input
+                id={`rem-label-${slot.id}`}
+                name={`rem-label-${slot.id}`}
                 className="input"
                 value={slot.label}
                 onChange={(event) =>
@@ -42,6 +44,8 @@ export const NotificationsPanel: React.FC<Props> = ({ draft, updateSection }) =>
                 aria-label="Hatırlatma adı"
               />
               <input
+                id={`rem-time-${slot.id}`}
+                name={`rem-time-${slot.id}`}
                 type="time"
                 className="input set-time"
                 value={slot.time}

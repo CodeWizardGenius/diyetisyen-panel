@@ -223,6 +223,8 @@ export const AlertRulesPanel: React.FC<Props> = ({ rules, onChange, onSave, onRe
           >
             <label className="checkbox-row">
               <input
+                id="rule-quiet-enabled"
+                name="quietHours"
                 type="checkbox"
                 checked={rules.quietHoursEnabled}
                 onChange={(event) => onChange({ quietHoursEnabled: event.target.checked })}

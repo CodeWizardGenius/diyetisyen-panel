@@ -608,6 +608,8 @@ export const SecurityPanel: React.FC<Props> = ({
             <Upload size={14} /> {backupBusy === "import" ? "Yükleniyor…" : "JSON Yükle"}
           </button>
           <input
+            id="backup-import"
+            name="backup"
             ref={fileInputRef}
             type="file"
             accept="application/json,.json"

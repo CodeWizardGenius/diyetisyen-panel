@@ -193,7 +193,7 @@ export const SubscriptionPanel: React.FC = () => {
         </div>
         {data?.status !== "aktif" ? (
           <label className="label">
-            <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} /> Abonelik Sözleşmesi'ni
+            <input id="sub-terms" name="terms" type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} /> Abonelik Sözleşmesi'ni
             okudum, kabul ediyorum (sürüm {TERMS_VERSION}).
           </label>
         ) : null}

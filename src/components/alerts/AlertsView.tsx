@@ -534,6 +534,8 @@ export const AlertsView: React.FC<Props> = ({ patients, getMeasurements, getMobi
             <div className="search alerts-search">
               <Search size={15} className="search-icon" />
               <input
+                id="alert-search"
+                name="q"
                 placeholder="Danışan, başlık veya açıklama ara..."
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}

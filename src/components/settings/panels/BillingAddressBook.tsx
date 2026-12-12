@@ -393,7 +393,7 @@ export const BillingAddressBook: React.FC<{ disabled?: boolean }> = ({ disabled 
               ) : null}
               {editing.mode === "new" && addresses.length > 0 ? (
                 <label className="label">
-                  <input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} /> Varsayılan
+                  <input id="bill-default" name="default" type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} /> Varsayılan
                   adres yap (ödemede bu adres kullanılır)
                 </label>
               ) : null}

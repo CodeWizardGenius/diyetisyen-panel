@@ -39,6 +39,8 @@ export const SchedulePanel: React.FC<Props> = ({ draft, updateSection }) => {
               />
               <span className="set-day-name">{item.day}</span>
               <input
+                id={`sched-${index}-start`}
+                name={`sched-${index}-start`}
                 type="time"
                 className="input set-time"
                 value={item.start}
@@ -54,6 +56,8 @@ export const SchedulePanel: React.FC<Props> = ({ draft, updateSection }) => {
               />
               <span className="muted set-day-dash">–</span>
               <input
+                id={`sched-${index}-end`}
+                name={`sched-${index}-end`}
                 type="time"
                 className="input set-time"
                 value={item.end}
