@@ -225,8 +225,7 @@ const CONTENT: Record<LegalSlug, LegalContent> = {
         bullets: [
           "Hesap bilgileri: ad soyad, giriş için kullanılan e-posta adresi veya telefon numarası, şifrenizin geri döndürülemez özeti.",
           "Profil ve sağlık bilgileri: yaş, cinsiyet, boy ve kilo (siz girerseniz).",
-          "Takip kayıtları: öğün, su, kilo ve ölçüm kayıtlarınız, günlük notlarınız.",
-          "Mesajlar: diyetisyeninizle uygulama içinden yazıştığınız mesajlar.",
+          "Takip kayıtları: öğün, su, kilo ve ölçüm kayıtlarınız ile öğünlere eklediğiniz notlar.",
           "Rıza kayıtları: KVKK aydınlatma ve sağlık verisi onaylarınızın tarihi ve içeriği.",
           "Health Connect verileri (isteğe bağlı, yalnızca izin verirseniz): adım, mesafe, çıkılan kat, aktif ve toplam kalori, aktif dakika, egzersiz oturumları, nabız, dinlenme nabzı, nabız değişkenliği, kandaki oksijen, solunum hızı, vücut sıcaklığı, uyku süresi ve evreleri, kilo, vücut yağ oranı, tansiyon ve kan şekeri.",
           "Teknik veriler: oturum güvenliği için cihaz tarayıcı/uygulama bilgisi ve IP adresinin geri döndürülemez özeti."
@@ -244,7 +243,6 @@ const CONTENT: Record<LegalSlug, LegalContent> = {
         heading: "Verileri ne için kullanıyoruz",
         bullets: [
           "Size ve diyetisyeninize beslenme planınızı, ilerlemenizi ve uyumunuzu göstermek.",
-          "Diyetisyeninizle mesajlaşmanızı ve randevu/hatırlatma bildirimlerini sağlamak.",
           "Hesabınızı korumak ve kötüye kullanımı önlemek."
         ],
         paragraphs: [
