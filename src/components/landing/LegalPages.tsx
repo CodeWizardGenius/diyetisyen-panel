@@ -4,13 +4,14 @@ import { ArrowLeft, Leaf, Mail, ShieldCheck } from "lucide-react";
 /** Footer ve iletişim sayfalarında kullanılan destek e-posta adresi. */
 export const SUPPORT_EMAIL = "destek@diyetisyen-panel.com.tr";
 
-export type LegalSlug = "iletisim" | "kvkk" | "gizlilik" | "kullanim-sartlari";
+export type LegalSlug = "iletisim" | "kvkk" | "gizlilik" | "kullanim-sartlari" | "danisan-gizlilik";
 
 export const LEGAL_LINKS: Array<{ slug: LegalSlug; label: string }> = [
   { slug: "iletisim", label: "İletişim" },
   { slug: "kvkk", label: "KVKK Aydınlatma Metni" },
   { slug: "gizlilik", label: "Gizlilik Politikası" },
-  { slug: "kullanim-sartlari", label: "Kullanım Şartları" }
+  { slug: "kullanim-sartlari", label: "Kullanım Şartları" },
+  { slug: "danisan-gizlilik", label: "Danışan Uygulaması Gizlilik" }
 ];
 
 /** URL yolunu (baştaki eğik çizgi olmadan) hukuki sayfa anahtarına çevirir. */
@@ -202,6 +203,89 @@ const CONTENT: Record<LegalSlug, LegalContent> = {
         heading: "Uygulanacak hukuk",
         paragraphs: [
           "Bu şartlar Türkiye Cumhuriyeti hukukuna tabidir. Uyuşmazlıklarda Türkiye'deki yetkili mahkemeler ve icra daireleri yetkilidir."
+        ]
+      }
+    ]
+  },
+  "danisan-gizlilik": {
+    title: "NutriCare Danışan Uygulaması Gizlilik Politikası",
+    intro:
+      "Bu politika, NutriCare Danışan mobil uygulamasının (Android: tr.com.nutricare.app) hangi verileri topladığını, neden kullandığını, kimlerle paylaştığını ve verileriniz üzerindeki haklarınızı açıklar.",
+    updated: "Aralık 2026",
+    sections: [
+      {
+        heading: "Veri sorumlusu ve iletişim",
+        paragraphs: [
+          "Uygulamanın geliştiricisi ve veri sorumlusu Barış Karapelit'tir (bireysel geliştirici). Gizlilik ile ilgili tüm soru ve talepleriniz için: destek@diyetisyen-panel.com.tr",
+          "Uygulama, sizi takip eden diyetisyeninizin daveti ile kullanılır. Diyetisyeniniz, sizinle paylaştığı beslenme hizmeti kapsamında verilerinizi kendi danışmanlık ilişkisi için ayrıca işler."
+        ]
+      },
+      {
+        heading: "Topladığımız veriler",
+        bullets: [
+          "Hesap bilgileri: ad soyad, giriş için kullanılan e-posta adresi veya telefon numarası, şifrenizin geri döndürülemez özeti.",
+          "Profil ve sağlık bilgileri: yaş, cinsiyet, boy ve kilo (siz girerseniz).",
+          "Takip kayıtları: öğün, su, kilo ve ölçüm kayıtlarınız, günlük notlarınız.",
+          "Mesajlar: diyetisyeninizle uygulama içinden yazıştığınız mesajlar.",
+          "Rıza kayıtları: KVKK aydınlatma ve sağlık verisi onaylarınızın tarihi ve içeriği.",
+          "Health Connect verileri (isteğe bağlı, yalnızca izin verirseniz): adım, mesafe, çıkılan kat, aktif ve toplam kalori, aktif dakika, egzersiz oturumları, nabız, dinlenme nabzı, nabız değişkenliği, kandaki oksijen, solunum hızı, vücut sıcaklığı, uyku süresi ve evreleri, kilo, vücut yağ oranı, tansiyon ve kan şekeri.",
+          "Teknik veriler: oturum güvenliği için cihaz tarayıcı/uygulama bilgisi ve IP adresinin geri döndürülemez özeti."
+        ]
+      },
+      {
+        heading: "Health Connect ve sağlık verileri",
+        paragraphs: [
+          "Uygulama Health Connect'ten yalnızca okur; Health Connect'e hiçbir veri yazmaz. Konumunuz ve egzersiz rotanız okunmaz. Uygulama ve saat tansiyon ya da kan şekeri ölçmez; bu değerler yalnızca ölçüm cihazınız kaydettiyse görünür.",
+          "Bağlantı ilk girişte istenmez. Profil → Cihaz ve Sağlık Verisi bölümünden kendiniz açarsınız; her veri türünü ayrı ayrı açıp kapatabilirsiniz. İzin verirseniz veriler uygulama kapalıyken de en sık yaklaşık saatte bir güncellenir.",
+          "Health Connect'ten alınan veriler yalnızca size ve sizi takip eden diyetisyeninize beslenme takibiniz için gösterilir. Bu veriler reklam için kullanılmaz, satılmaz, kredi değerlendirmesi gibi amaçlarla kullanılmaz ve başka hiçbir üçüncü tarafa aktarılmaz. Health Connect verilerinin kullanımı, kısıtlı kullanım koşulları dahil Health Connect İzinleri Politikası'na uygundur."
+        ]
+      },
+      {
+        heading: "Verileri ne için kullanıyoruz",
+        bullets: [
+          "Size ve diyetisyeninize beslenme planınızı, ilerlemenizi ve uyumunuzu göstermek.",
+          "Diyetisyeninizle mesajlaşmanızı ve randevu/hatırlatma bildirimlerini sağlamak.",
+          "Hesabınızı korumak ve kötüye kullanımı önlemek."
+        ],
+        paragraphs: [
+          "Uygulamada reklam, reklam kimliği veya üçüncü taraf analiz/izleme araçları kullanılmaz. Parmak izi ya da yüz tanıma bilgileriniz telefonunuzda kalır; uygulamaya gelmez ve saklanmaz."
+        ]
+      },
+      {
+        heading: "Paylaşım",
+        paragraphs: [
+          "Verileriniz yalnızca sizi takip eden diyetisyeninizle paylaşılır. Aynı telefonda başka bir kişi giriş yaparsa sizin verilerinizi göremez.",
+          "Hizmetin çalışması için veriler, bizim adımıza veri işleyen altyapı sağlayıcılarında (Cloudflare ve Neon) saklanır. Bu sunucular yurt dışında bulunabilir. Veriler satılmaz ve pazarlama amacıyla paylaşılmaz. Yasal bir zorunluluk olursa yetkili makamlarla paylaşılabilir."
+        ]
+      },
+      {
+        heading: "Güvenlik",
+        paragraphs: [
+          "Uygulama ile sunucu arasındaki tüm iletişim HTTPS ile şifrelenir. Şifreler geri döndürülemez biçimde (Argon2id) saklanır. Oturum bilgileri telefonunuzun güvenli depolama alanında tutulur."
+        ]
+      },
+      {
+        heading: "Saklama süresi",
+        paragraphs: [
+          "Verileriniz, diyetisyeninizle danışmanlık ilişkiniz sürdüğü sürece saklanır. Hesabınız silindiğinde ya da KVKK kapsamında silme talebinde bulunduğunuzda, yasal saklama zorunlulukları dışındaki verileriniz en geç 30 gün içinde silinir."
+        ]
+      },
+      {
+        heading: "Haklarınız ve verilerinizi silme",
+        bullets: [
+          "Uygulamada Profil → \"Verilerimi Silmeyi Talep Et\" ile veri silme talebi oluşturabilirsiniz.",
+          "Health Connect bağlantısını uygulamada \"Bağlantıyı kes\" ile ya da telefonunuzun Health Connect ayarlarından istediğiniz zaman kaldırabilirsiniz.",
+          "6698 sayılı KVKK kapsamında verilerinize erişme, düzeltme, silme ve itiraz haklarınız için destek@diyetisyen-panel.com.tr adresine yazabilirsiniz."
+        ]
+      },
+      {
+        heading: "Çocuklar",
+        paragraphs: ["Uygulama 18 yaş ve üzeri kullanıcılar içindir."]
+      },
+      {
+        heading: "Değişiklikler",
+        paragraphs: [
+          "Bu politika güncellenebilir. Önemli değişiklikler uygulama içinden duyurulur; güncel metin her zaman bu sayfadadır."
         ]
       }
     ]

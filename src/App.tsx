@@ -815,7 +815,8 @@ const LEGAL_DOCUMENT_TITLES: Record<string, string> = {
   iletisim: "İletişim",
   kvkk: "KVKK Aydınlatma Metni",
   gizlilik: "Gizlilik Politikası",
-  "kullanim-sartlari": "Kullanım Şartları"
+  "kullanim-sartlari": "Kullanım Şartları",
+  "danisan-gizlilik": "Danışan Uygulaması Gizlilik Politikası"
 };
 
 /** Hash rotasının dışındaki (temiz URL) ve hash rotalarındaki bilinen yollar. */

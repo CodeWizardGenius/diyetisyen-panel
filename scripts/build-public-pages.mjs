@@ -40,6 +40,12 @@ const PAGES = [
     title: "Kullanım Şartları | NutriCare",
     description:
       "NutriCare Diyetisyen Paneli'ni kullanmadan önce okunması gereken Kullanım Şartları. Paneli kullanmak bu şartların kabulü anlamına gelir."
+  },
+  {
+    slug: "danisan-gizlilik",
+    title: "Danışan Uygulaması Gizlilik Politikası | NutriCare",
+    description:
+      "NutriCare Danışan mobil uygulamasının topladığı veriler, Health Connect sağlık verilerinin kullanımı, paylaşım, saklama süresi ve veri silme hakları."
   }
 ];
 
