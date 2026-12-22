@@ -173,7 +173,7 @@ export const DEFAULT_SETTINGS: ClinicSettings = {
     bufferMin: 10
   },
   security: {
-    sessionTimeoutMin: 30
+    sessionTimeoutMin: 180
   }
 };
 

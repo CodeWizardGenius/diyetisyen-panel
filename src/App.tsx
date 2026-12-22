@@ -487,7 +487,7 @@ const MEAL_COMPLETION = [
 const AUTH_TOKEN_KEY = "dp_auth_token";
 const AUTH_USER_KEY = "dp_auth_user";
 const AUTH_EXPIRES_KEY = "dp_auth_expires_at";
-const DEFAULT_DURATION_MIN = 30;
+const DEFAULT_DURATION_MIN = 180;
 
 const readSession = (key: string): string | null => {
   try {
